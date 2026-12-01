@@ -84,6 +84,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.guava)
 
+    "zmImplementation"(libs.androidx.work.runtime.ktx)
+
     testImplementation("org.json:json:20240303")
     testImplementation(libs.junit)
     testImplementation(libs.mockk)

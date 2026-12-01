@@ -41,6 +41,9 @@ class AppContainer(context: Context) {
 
     val settings: AppSettings by lazy { AppSettings(appContext) }
 
+    /** Para tareas que deben terminar aunque se salga de la pantalla. */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     /** Repositorio completo: MediaStore + caché + metadatos corregidos por el usuario. */
     private val overridingRepository: OverridingSongRepository by lazy {
         val resolver = appContext.contentResolver

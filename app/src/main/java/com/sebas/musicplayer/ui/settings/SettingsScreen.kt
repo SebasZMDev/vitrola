@@ -359,6 +359,8 @@ internal fun SettingsScreen(
                 }
             }
 
+            item { CloudBackupSection() }
+
             item { SectionTitle("Acerca de") }
             item {
                 Text(
@@ -480,7 +482,7 @@ private fun VinylOptions(style: PlayerStyle, look: PlayerLook, onLook: ((PlayerL
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleSmall,
