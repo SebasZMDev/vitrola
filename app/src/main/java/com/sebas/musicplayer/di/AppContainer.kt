@@ -38,6 +38,7 @@ private const val PLAY_COUNT_AFTER_MS = 20_000L
  */
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
+    private val tracking = java.util.concurrent.atomic.AtomicBoolean()
 
     val settings: AppSettings by lazy { AppSettings(appContext) }
 
@@ -83,10 +84,12 @@ class AppContainer(context: Context) {
 
     /**
      * Cuenta una reproducción cuando una canción lleva 20 s como actual (saltarla antes no cuenta).
-     * Se llama una vez al iniciar la app.
+     * La llaman la pantalla y el servicio de reproducción, no el arranque del proceso: así una tarea
+     * en segundo plano no despierta el reproductor. Solo la primera llamada hace algo.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun startPlayTracking() {
+        if (!tracking.compareAndSet(false, true)) return
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             playerController.state
                 .map { it.currentSong?.id }

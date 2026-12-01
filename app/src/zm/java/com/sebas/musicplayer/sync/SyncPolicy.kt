@@ -5,12 +5,13 @@ import kotlin.coroutines.cancellation.CancellationException
 private const val MAX_ATTEMPTS = 5
 
 /** Cómo acabó el último intento; se guarda por su nombre. */
-enum class SyncStatus { SUBIDO, SIN_CAMBIOS, NADA_QUE_SUBIR, SIN_INTERNET, TOKEN, REPO, TEMPORAL }
+enum class SyncStatus { SUBIDO, SIN_CAMBIOS, NADA_QUE_SUBIR, INCOMPLETO, SIN_INTERNET, TOKEN, REPO, TEMPORAL }
 
 fun statusOf(outcome: SyncOutcome): SyncStatus = when (outcome) {
     is SyncOutcome.Subido -> SyncStatus.SUBIDO
     SyncOutcome.SinCambios -> SyncStatus.SIN_CAMBIOS
     SyncOutcome.NadaQueSubir -> SyncStatus.NADA_QUE_SUBIR
+    SyncOutcome.Incompleto -> SyncStatus.INCOMPLETO
     is SyncOutcome.Fallo -> when (outcome.error) {
         UploadError.SIN_INTERNET -> SyncStatus.SIN_INTERNET
         UploadError.TOKEN -> SyncStatus.TOKEN
@@ -44,6 +45,7 @@ fun statusText(status: SyncStatus?, lastUpload: String?): String = when (status)
     SyncStatus.SIN_CAMBIOS ->
         if (lastUpload == null) "Sin cambios desde la última subida" else "Sin cambios desde la última subida: $lastUpload"
     SyncStatus.NADA_QUE_SUBIR -> "Nada que subir todavía"
+    SyncStatus.INCOMPLETO -> "El respaldo salió mucho más chico y no se subió. Revisa tu música y usa Subir ahora"
     SyncStatus.SIN_INTERNET -> "Sin internet"
     SyncStatus.TOKEN -> "Token inválido o vencido"
     SyncStatus.REPO -> "No se encontró el repo"
