@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 o menos. El token cifrado no sirve en otro equipo. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="sync.xml" />
+</full-backup-content>
