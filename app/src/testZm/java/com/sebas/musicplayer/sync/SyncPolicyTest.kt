@@ -11,7 +11,8 @@ import kotlin.coroutines.cancellation.CancellationException
 class SyncPolicyTest {
     @Test
     fun cadaResultadoTieneSuEstado() {
-        assertEquals(SyncStatus.SUBIDO, statusOf(SyncOutcome.Subido("h")))
+        assertEquals(SyncStatus.SUBIDO, statusOf(SyncOutcome.Subido("h", Tamano(1, 0, 0))))
+        assertEquals(SyncStatus.INCOMPLETO, statusOf(SyncOutcome.Incompleto))
         assertEquals(SyncStatus.SIN_CAMBIOS, statusOf(SyncOutcome.SinCambios))
         assertEquals(SyncStatus.NADA_QUE_SUBIR, statusOf(SyncOutcome.NadaQueSubir))
         assertEquals(SyncStatus.SIN_INTERNET, statusOf(SyncOutcome.Fallo(UploadError.SIN_INTERNET)))
@@ -74,6 +75,10 @@ class SyncPolicyTest {
         assertEquals("Sin cambios desde la última subida: hoy 10:00", statusText(SyncStatus.SIN_CAMBIOS, "hoy 10:00"))
         assertEquals("Sin cambios desde la última subida", statusText(SyncStatus.SIN_CAMBIOS, null))
         assertEquals("Nada que subir todavía", statusText(SyncStatus.NADA_QUE_SUBIR, null))
+        assertEquals(
+            "El respaldo salió mucho más chico y no se subió. Revisa tu música y usa Subir ahora",
+            statusText(SyncStatus.INCOMPLETO, "hoy 10:00"),
+        )
         assertEquals("Sin internet", statusText(SyncStatus.SIN_INTERNET, null))
         assertEquals("Token inválido o vencido", statusText(SyncStatus.TOKEN, null))
         assertEquals("No se encontró el repo", statusText(SyncStatus.REPO, null))

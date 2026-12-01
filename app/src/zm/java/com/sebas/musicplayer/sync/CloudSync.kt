@@ -15,6 +15,7 @@ private const val AUTO = "automatico"
 private const val STATUS = "estado"
 private const val LAST_HASH = "ultimo_hash"
 private const val LAST_UPLOAD = "ultima_subida"
+private const val LAST_SIZE = "ultimo_tamano"
 
 internal data class CloudState(val hasToken: Boolean, val auto: Boolean, val status: SyncStatus?, val lastUpload: Long?)
 
@@ -74,7 +75,8 @@ internal object CloudSync {
                 val outcome = guarded {
                     val container = (context.applicationContext as MusicApp).container
                     val json = BackupJson.encode(container.backupManager.export())
-                    syncOnce(json, token, lastHash, force, ContentsApi(AndroidHttp()))
+                    val antes = Tamano.leer(syncPrefs(context).getString(LAST_SIZE, null))
+                    syncOnce(json, token, lastHash, force, ContentsApi(AndroidHttp()), antes)
                 }
                 record(context, token, outcome)
             } finally {
@@ -88,9 +90,10 @@ internal object CloudSync {
         if (TokenStore(context).read() != usedToken) return null
         val status = statusOf(outcome)
         val edit = syncPrefs(context).edit().putString(STATUS, status.name)
-        // Hash y fecha solo al subir.
+        // Hash, fecha y tamaño solo al subir.
         if (outcome is SyncOutcome.Subido) {
             edit.putString(LAST_HASH, outcome.hash).putLong(LAST_UPLOAD, System.currentTimeMillis())
+                .putString(LAST_SIZE, outcome.tamano.texto())
         }
         edit.apply()
         return status

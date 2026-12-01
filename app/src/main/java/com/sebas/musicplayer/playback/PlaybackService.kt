@@ -107,6 +107,7 @@ class PlaybackService : MediaSessionService() {
         exo.addListener(gainListener)
         pushWidget(exo)
         // Si se cambia el volumen de la canción que suena (o terminan de cargar), se oye al momento.
+        container.startPlayTracking()
         scope.launch { container.songGains.gains.collect { applyGain(exo) } }
         scope.launch {
             container.statsRepository.favoriteIds.collect { favoriteIds = it.toSet(); pushWidget(exo) }
