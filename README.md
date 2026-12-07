@@ -13,8 +13,15 @@
   <img src="https://img.shields.io/badge/licencia-GPL--3.0-0b1d2a?style=for-the-badge&logoColor=c9a45c" alt="GPL-3.0">
 </p>
 
-<!-- Capturas pendientes: docs/demo.gif y docs/capturas/*.png -->
-<!-- <p align="center"><img src="docs/demo.gif" width="300" alt="Vitrola en acción"></p> -->
+<p align="center">
+  <img src="docs/capturas/lista.png" width="260" alt="Lista de canciones">
+  <img src="docs/capturas/player.png" width="260" alt="Reproductor con la carátula">
+  <img src="docs/capturas/tocadiscos.png" width="260" alt="Estilo tocadiscos">
+</p>
+
+<p align="center">
+  <a href="https://github.com/SebasZMDev/vitrola/releases/latest"><b>Descargar el APK</b></a>
+</p>
 
 ## Por qué existe
 
@@ -51,7 +58,7 @@ Necesitas Android Studio y un celular o emulador con Android 8.0 o superior.
 ```bash
 git clone https://github.com/SebasZMDev/vitrola.git
 cd vitrola
-./gradlew installDebug
+./gradlew installStoreDebug
 ```
 
 Para correr los tests:
@@ -62,7 +69,7 @@ Para correr los tests:
 
 ## Estado
 
-En desarrollo activo (v0.1.0).
+Versión 1.0.0.
 
 ---
 
