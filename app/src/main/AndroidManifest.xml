@@ -34,6 +34,13 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".widget.PickerActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.MusicPlayer.Picker" />
+
         <receiver
             android:name=".widget.PlayerWidget"
             android:exported="false">

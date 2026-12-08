@@ -160,6 +160,19 @@ class MediaControllerPlayerController(context: Context) : PlayerController {
         }
     }
 
+    override fun playList(songs: List<Song>, shuffle: Boolean) {
+        if (songs.isEmpty()) return
+        withController { c ->
+            c.shuffleModeEnabled = false
+            c.repeatMode = if (shuffle) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_OFF
+            c.setMediaItems(songs.map { it.toMediaItem() }, if (shuffle) songs.indices.random() else 0, 0L)
+            // Después de poner la cola: el servicio mezcla empezando por la que suena.
+            c.shuffleModeEnabled = shuffle
+            c.prepare()
+            c.play()
+        }
+    }
+
     override fun togglePlayPause() = withController { c ->
         if (c.isPlaying) {
             c.pause()

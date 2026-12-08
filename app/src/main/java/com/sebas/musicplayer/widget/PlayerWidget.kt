@@ -218,6 +218,15 @@ class PlayerWidget : AppWidgetProvider() {
                 Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
+            views.setOnClickPendingIntent(
+                R.id.widget_list,
+                PendingIntent.getActivity(
+                    context,
+                    2,
+                    Intent(context, PickerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                ),
+            )
             views.setOnClickPendingIntent(R.id.widget_cover, open)
             views.setOnClickPendingIntent(R.id.widget_title, open)
             views.setOnClickPendingIntent(R.id.widget_artist, open)
