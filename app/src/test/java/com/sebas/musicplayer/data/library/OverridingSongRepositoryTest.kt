@@ -65,4 +65,28 @@ class OverridingSongRepositoryTest {
         r.clearEdits(listOf(1))
         assertEquals(original, r.getSongs().single())
     }
+
+    private fun covered(dao: FakeDao, cover: Uri, vararg songs: Song) = OverridingSongRepository(
+        delegate = object : SongRepository {
+            override suspend fun getSongs(forceRefresh: Boolean) = songs.toList()
+        },
+        dao = dao,
+        covers = { mapOf(1L to cover) },
+    )
+
+    @Test
+    fun `la portada propia sustituye la caratula`() = runBlocking {
+        val cover = mockk<Uri>()
+        val result = covered(FakeDao(), cover, song(1), song(2)).getSongs()
+        assertEquals(cover, result[0].artworkUri)
+        assertEquals(null, result[1].artworkUri)
+    }
+
+    @Test
+    fun `restaurar originales no quita la portada`() = runBlocking {
+        val cover = mockk<Uri>()
+        val r = covered(FakeDao(), cover, song(1))
+        r.clearEdits(listOf(1))
+        assertEquals(cover, r.getSongs().single().artworkUri)
+    }
 }
