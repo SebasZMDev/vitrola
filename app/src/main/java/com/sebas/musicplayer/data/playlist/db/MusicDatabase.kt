@@ -1,4 +1,4 @@
-﻿package com.sebas.musicplayer.data.playlist.db
+package com.sebas.musicplayer.data.playlist.db
 
 import android.content.Context
 import androidx.room.Database
@@ -6,6 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.sebas.musicplayer.data.library.SongCoverDao
+import com.sebas.musicplayer.data.library.SongCoverEntity
 import com.sebas.musicplayer.data.library.SongOverrideDao
 import com.sebas.musicplayer.data.library.SongOverrideEntity
 import com.sebas.musicplayer.data.stats.FavoriteEntity
@@ -19,9 +21,9 @@ import com.sebas.musicplayer.playback.gain.SongLoudnessEntity
     entities = [
         PlaylistEntity::class, PlaylistSongEntity::class, SongOverrideEntity::class,
         FavoriteEntity::class, PlayStatEntity::class, SongGainEntity::class,
-        SongLoudnessEntity::class,
+        SongLoudnessEntity::class, SongCoverEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class MusicDatabase : RoomDatabase() {
@@ -29,6 +31,7 @@ abstract class MusicDatabase : RoomDatabase() {
     abstract fun songOverrideDao(): SongOverrideDao
     abstract fun songStatsDao(): SongStatsDao
     abstract fun songGainDao(): SongGainDao
+    abstract fun songCoverDao(): SongCoverDao
 
     companion object {
         /** v2: metadatos corregidos por el usuario (artista, álbum, título). */
@@ -84,12 +87,19 @@ abstract class MusicDatabase : RoomDatabase() {
             }
         }
 
+        /** v8: portada propia por canción. */
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `song_covers` (`songId` INTEGER NOT NULL, `path` TEXT NOT NULL, PRIMARY KEY(`songId`))")
+            }
+        }
+
         @Volatile
         private var instance: MusicDatabase? = null
 
         fun get(context: Context): MusicDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, MusicDatabase::class.java, "music.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                 .build()
                 .also { instance = it }
         }
