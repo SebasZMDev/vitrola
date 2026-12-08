@@ -1,6 +1,10 @@
 package com.sebas.musicplayer.di
 
 import android.content.Context
+import android.net.Uri
+import com.sebas.musicplayer.data.library.SongCoverRepository
+import com.sebas.musicplayer.data.playlist.CoverImage
+import java.io.File
 import com.sebas.musicplayer.data.backup.BackupManager
 import com.sebas.musicplayer.data.library.CachingSongRepository
 import com.sebas.musicplayer.data.library.FolderRepository
@@ -55,7 +59,15 @@ class AppContainer(context: Context) {
                 settingsVersion = { settings.current.libraryVersion },
             ),
             dao = MusicDatabase.get(appContext).songOverrideDao(),
+            covers = { songCovers.paths().mapValues { Uri.fromFile(File(it.value)) } },
         )
+    }
+
+    /** Portadas elegidas por el usuario, copiadas a la data de la app. */
+    val songCovers: SongCoverRepository by lazy {
+        SongCoverRepository(MusicDatabase.get(appContext).songCoverDao(), File(appContext.filesDir, "song_covers")) { source, target ->
+            CoverImage.saveSquareJpeg(appContext.contentResolver, source, target)
+        }
     }
 
     val songRepository: SongRepository get() = overridingRepository
