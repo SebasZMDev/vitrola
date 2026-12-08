@@ -227,6 +227,15 @@ class MediaControllerPlayerController(context: Context) : PlayerController {
         }
     }
 
+    override fun updateSongsInfo(songs: List<Song>) = withController { c ->
+        val byId = songs.associateBy { it.id.toString() }
+        val ids = List(c.mediaItemCount) { c.getMediaItemAt(it).mediaId }
+        // Reemplazar no cambia la cantidad, así que los índices siguen valiendo entre tramos.
+        replacementRanges(ids, byId.keys).forEach { range ->
+            c.replaceMediaItems(range.first, range.last + 1, range.map { byId.getValue(ids[it]).toMediaItem() })
+        }
+    }
+
     override fun clearQueue() = withController { c ->
         c.stop()
         c.clearMediaItems()

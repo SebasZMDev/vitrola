@@ -37,6 +37,19 @@ interface PlayerController {
     fun moveQueueItem(from: Int, to: Int)
     /** Actualiza título, artista y álbum de [song] en la cola sin cortar la reproducción (tras editarla). */
     fun updateSongInfo(song: Song) {}
+    /** Igual que [updateSongInfo] para muchas canciones, recorriendo la cola una sola vez. */
+    fun updateSongsInfo(songs: List<Song>) = songs.forEach(::updateSongInfo)
+}
+
+/** Tramos seguidos de la cola cuyos ids están en [wanted]. */
+internal fun replacementRanges(queueIds: List<String>, wanted: Set<String>): List<IntRange> {
+    val ranges = mutableListOf<IntRange>()
+    queueIds.forEachIndexed { i, id ->
+        if (id !in wanted) return@forEachIndexed
+        val last = ranges.lastOrNull()
+        if (last != null && last.last == i - 1) ranges[ranges.lastIndex] = last.first..i else ranges.add(i..i)
+    }
+    return ranges
 }
 
 data class PlayerState(
