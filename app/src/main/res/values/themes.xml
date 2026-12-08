@@ -4,4 +4,10 @@
     <style name="Theme.MusicPlayer" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>
+
+    <!-- Selector del widget: solo se ve el diálogo sobre la pantalla de inicio. -->
+    <style name="Theme.MusicPlayer.Picker" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
 </resources>

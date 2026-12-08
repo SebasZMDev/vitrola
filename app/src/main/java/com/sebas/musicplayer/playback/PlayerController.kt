@@ -13,6 +13,8 @@ interface PlayerController {
 
     /** Reemplaza la cola por [songs] y empieza a reproducir desde [startIndex]. */
     fun playQueue(songs: List<Song>, startIndex: Int)
+    /** Pone [songs] como cola nueva: en orden y sin repetir, o en "mix" (aleatorio sin parar). */
+    fun playList(songs: List<Song>, shuffle: Boolean)
     fun togglePlayPause()
     fun next()
     fun previous()
