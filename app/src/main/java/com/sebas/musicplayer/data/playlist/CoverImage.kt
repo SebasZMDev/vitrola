@@ -37,7 +37,7 @@ object CoverImage {
                 val side = minOf(decoded.width, decoded.height)
                 val square = Bitmap.createBitmap(decoded, (decoded.width - side) / 2, (decoded.height - side) / 2, side, side)
                 val scaled = if (side > SIZE) Bitmap.createScaledBitmap(square, SIZE, SIZE, true) else square
-                val ok = target.outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+                val ok = target.outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, 80, it) }
                 if (scaled !== square) scaled.recycle()
                 if (square !== decoded) square.recycle()
                 decoded.recycle()
