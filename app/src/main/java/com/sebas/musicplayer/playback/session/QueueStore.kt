@@ -19,6 +19,10 @@ data class SavedQueue(
     val repeatMode: Int,
 )
 
+/** Huella de una entrada de la cola: incluye lo que se puede editar, para volver a guardarla si cambia. */
+internal fun entrySignature(id: String, title: CharSequence?, artist: CharSequence?, album: CharSequence?, artwork: String?): Int =
+    listOf(id, title?.toString(), artist?.toString(), album?.toString(), artwork).hashCode()
+
 /**
  * Guarda la cola en SharedPreferences como JSON para restaurarla al reabrir la app.
  * Solo guarda los datos de las canciones (no el archivo); si una canción ya no existe,
@@ -27,7 +31,7 @@ data class SavedQueue(
 class QueueStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Huella (ids en orden) de la cola ya escrita en disco; null = aún no escribimos nada. */
+    /** Huella (ver [entrySignature]) de la cola ya escrita en disco; null = aún no escribimos nada. */
     private var savedSignature: Long? = null
 
     fun save(player: Player) {
@@ -37,11 +41,15 @@ class QueueStore(context: Context) {
             savedSignature = null
             return
         }
-        // Lo barato primero: una huella de los ids. Si la cola es la misma que ya escribimos
+        // Lo barato primero: una huella de la cola. Si la cola es la misma que ya escribimos
         // (play/pausa, cambio de canción, modos) solo actualizamos los datos pequeños y nos
         // saltamos reconstruir y escribir el JSON entero (miles de canciones = decenas de ms).
         var signature = count.toLong()
-        for (i in 0 until count) signature = signature * 31 + player.getMediaItemAt(i).mediaId.hashCode()
+        for (i in 0 until count) {
+            val item = player.getMediaItemAt(i)
+            val md = item.mediaMetadata
+            signature = signature * 31 + entrySignature(item.mediaId, md.title, md.artist, md.albumTitle, md.artworkUri?.toString())
+        }
         val edit = prefs.edit()
         if (signature != savedSignature) {
             val songs = (0 until count).mapNotNull { player.getMediaItemAt(it).toSong() }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 o más. Las portadas llenarían el cupo de 25 MB y en otro equipo no calzan con las canciones. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="song_covers/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="song_covers/" />
+    </device-transfer>
+</data-extraction-rules>

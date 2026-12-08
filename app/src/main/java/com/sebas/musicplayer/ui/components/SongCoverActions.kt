@@ -50,10 +50,7 @@ fun ProvideSongCovers(content: @Composable () -> Unit) {
     /** Avisa a las listas y actualiza en el reproductor cada canción afectada que esté en la cola. */
     suspend fun refresh(ids: Set<Long>) {
         container.songEdits.emit(Unit)
-        val queued = container.playerController.state.value.queue.mapTo(HashSet()) { it.id }
-        container.songEditor.getSongs(false)
-            .filter { it.id in ids && it.id in queued }
-            .forEach(container.playerController::updateSongInfo)
+        container.playerController.updateSongsInfo(container.songEditor.getSongs(false).filter { it.id in ids })
     }
 
     fun apply(ids: List<Long>, source: Uri) {

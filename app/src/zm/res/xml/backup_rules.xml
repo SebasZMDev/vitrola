@@ -2,4 +2,5 @@
 <!-- Android 11 o menos. El token cifrado no sirve en otro equipo. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="sync.xml" />
+    <exclude domain="file" path="song_covers/" />
 </full-backup-content>
