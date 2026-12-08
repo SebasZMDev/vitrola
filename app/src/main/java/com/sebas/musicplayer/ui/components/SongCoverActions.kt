@@ -16,6 +16,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.sebas.musicplayer.MusicApp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -50,6 +52,8 @@ fun ProvideSongCovers(content: @Composable () -> Unit) {
     /** Avisa a las listas y actualiza en el reproductor cada canción afectada que esté en la cola. */
     suspend fun refresh(ids: Set<Long>) {
         container.songEdits.emit(Unit)
+        // Si Android cerró la app mientras estabas en la galería, el reproductor tarda en reconectar.
+        withTimeoutOrNull(2_000) { container.playerController.state.first { it.isConnected } }
         container.playerController.updateSongsInfo(container.songEditor.getSongs(false).filter { it.id in ids })
     }
 

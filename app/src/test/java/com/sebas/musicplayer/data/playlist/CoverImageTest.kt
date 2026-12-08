@@ -23,4 +23,12 @@ class CoverImageTest {
     fun `usa el lado menor aunque la foto sea muy alargada`() {
         assertEquals(1, CoverImage.sampleSizeFor(9000, 700))
     }
+
+    @org.junit.Test
+    fun `las fotos de camara se enderezan`() {
+        org.junit.Assert.assertEquals(90, CoverImage.degreesFor(6))
+        org.junit.Assert.assertEquals(180, CoverImage.degreesFor(3))
+        org.junit.Assert.assertEquals(270, CoverImage.degreesFor(8))
+        org.junit.Assert.assertEquals(0, CoverImage.degreesFor(1))
+    }
 }

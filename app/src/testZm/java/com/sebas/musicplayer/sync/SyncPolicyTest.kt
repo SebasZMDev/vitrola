@@ -75,6 +75,7 @@ class SyncPolicyTest {
         assertEquals("Sin cambios desde la última subida: hoy 10:00", statusText(SyncStatus.SIN_CAMBIOS, "hoy 10:00"))
         assertEquals("Sin cambios desde la última subida", statusText(SyncStatus.SIN_CAMBIOS, null))
         assertEquals("Nada que subir todavía", statusText(SyncStatus.NADA_QUE_SUBIR, null))
+        assertEquals("Nada que subir todavía. Última subida: hoy 10:00", statusText(SyncStatus.NADA_QUE_SUBIR, "hoy 10:00"))
         assertEquals(
             "El respaldo salió mucho más chico y no se subió. Revisa tu música y usa Subir ahora",
             statusText(SyncStatus.INCOMPLETO, "hoy 10:00"),
@@ -82,6 +83,6 @@ class SyncPolicyTest {
         assertEquals("Sin internet", statusText(SyncStatus.SIN_INTERNET, null))
         assertEquals("Token inválido o vencido", statusText(SyncStatus.TOKEN, null))
         assertEquals("No se encontró el repo", statusText(SyncStatus.REPO, null))
-        assertEquals("GitHub no respondió, prueba luego", statusText(SyncStatus.TEMPORAL, null))
+        assertEquals("No se pudo subir, prueba luego", statusText(SyncStatus.TEMPORAL, null))
     }
 }

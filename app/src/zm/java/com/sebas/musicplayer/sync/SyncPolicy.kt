@@ -44,10 +44,11 @@ fun statusText(status: SyncStatus?, lastUpload: String?): String = when (status)
     null, SyncStatus.SUBIDO -> if (lastUpload == null) "Sin subidas todavía" else "Última subida: $lastUpload"
     SyncStatus.SIN_CAMBIOS ->
         if (lastUpload == null) "Sin cambios desde la última subida" else "Sin cambios desde la última subida: $lastUpload"
-    SyncStatus.NADA_QUE_SUBIR -> "Nada que subir todavía"
+    SyncStatus.NADA_QUE_SUBIR ->
+        if (lastUpload == null) "Nada que subir todavía" else "Nada que subir todavía. Última subida: $lastUpload"
     SyncStatus.INCOMPLETO -> "El respaldo salió mucho más chico y no se subió. Revisa tu música y usa Subir ahora"
     SyncStatus.SIN_INTERNET -> "Sin internet"
     SyncStatus.TOKEN -> "Token inválido o vencido"
     SyncStatus.REPO -> "No se encontró el repo"
-    SyncStatus.TEMPORAL -> "GitHub no respondió, prueba luego"
+    SyncStatus.TEMPORAL -> "No se pudo subir, prueba luego"
 }

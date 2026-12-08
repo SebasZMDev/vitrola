@@ -68,8 +68,8 @@
 </LinearLayout>
 <ImageButton
     android:id="@+id/widget_fav"
-    android:layout_width="40dp"
-    android:layout_height="32dp"
+    android:layout_width="48dp"
+    android:layout_height="48dp"
     android:background="?android:attr/selectableItemBackgroundBorderless"
     android:contentDescription="Favorita"
     android:src="@drawable/ic_widget_fav_off" />
