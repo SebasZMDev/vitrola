@@ -9,6 +9,9 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.util.SizeF
 import android.os.SystemClock
 import android.text.format.DateUtils
 import android.view.KeyEvent
@@ -59,6 +62,11 @@ class PlayerWidget : AppWidgetProvider() {
         update(context, last, force = true)
     }
 
+    /** Antes de Android 12 el sistema no elige el diseño: se redibuja al cambiar el tamaño. */
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {
+        update(context, last, force = true)
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == ACTION_FAVORITE) {
             val id = intent.getLongExtra(EXTRA_SONG_ID, -1L)
@@ -104,9 +112,9 @@ class PlayerWidget : AppWidgetProvider() {
             io.execute {
                 if (progressOnly && state != null) {
                     // Sin reenviar la carátula ni el resto del widget.
-                    val views = RemoteViews(app.packageName, R.layout.widget_player)
-                    bindProgress(views, state)
-                    manager.partiallyUpdateAppWidget(ids, views)
+                    sized(manager, ids, { layout -> RemoteViews(app.packageName, layout).also { bindProgress(it, state) } }) { id, views ->
+                        manager.partiallyUpdateAppWidget(id, views)
+                    }
                     return@execute
                 }
                 val uri = state?.artworkUri
@@ -116,7 +124,34 @@ class PlayerWidget : AppWidgetProvider() {
                     cachedCoverUri = uri
                     sleeveArt(cover).also { cachedArt = it }
                 }
-                manager.updateAppWidget(ids, build(app, state, art, cachedTint))
+                sized(manager, ids, { layout -> build(app, layout, state, art, cachedTint) }) { id, views ->
+                    manager.updateAppWidget(id, views)
+                }
+            }
+        }
+
+        private fun layoutFor(size: WidgetSize) = when (size) {
+            WidgetSize.SMALL -> R.layout.widget_player_small
+            WidgetSize.MEDIUM -> R.layout.widget_player
+            WidgetSize.LARGE -> R.layout.widget_player_large
+        }
+
+        /** Entrega a cada widget las vistas de su tamaño. En Android 12+ van las tres y elige el launcher. */
+        private fun sized(manager: AppWidgetManager, ids: IntArray, make: (Int) -> RemoteViews, send: (Int, RemoteViews) -> Unit) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val views = RemoteViews(
+                    mapOf(
+                        SizeF(180f, 40f) to make(layoutFor(WidgetSize.SMALL)),
+                        SizeF(180f, MEDIUM_FROM_DP.toFloat()) to make(layoutFor(WidgetSize.MEDIUM)),
+                        SizeF(180f, LARGE_FROM_DP.toFloat()) to make(layoutFor(WidgetSize.LARGE)),
+                    ),
+                )
+                ids.forEach { send(it, views) }
+            } else {
+                ids.forEach { id ->
+                    val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+                    send(id, make(layoutFor(widgetSizeFor(height))))
+                }
             }
         }
 
@@ -133,8 +168,8 @@ class PlayerWidget : AppWidgetProvider() {
             views.setProgressBar(R.id.widget_progress, 1000, if (dur > 0) (pos * 1000 / dur).toInt() else 0, false)
         }
 
-        private fun build(context: Context, state: WidgetState?, art: Bitmap, tint: Int?): RemoteViews {
-            val views = RemoteViews(context.packageName, R.layout.widget_player)
+        private fun build(context: Context, layout: Int, state: WidgetState?, art: Bitmap, tint: Int?): RemoteViews {
+            val views = RemoteViews(context.packageName, layout)
             views.setTextViewText(R.id.widget_title, state?.title?.ifBlank { null } ?: "Vitrola")
             views.setTextViewText(R.id.widget_artist, state?.artist?.ifBlank { null } ?: "Toca para abrir")
             views.setTextViewText(R.id.widget_header, header(state))

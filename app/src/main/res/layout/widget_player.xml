@@ -1,200 +1,151 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget de Vitrola: cabecera de disco en latón, portada, canción, lo que sigue, tiempo y controles. -->
+<!-- Widget mediano (4x2). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-    <!-- Fondo: color de la carátula, y encima un degradado a carbón con filo latón. -->
-    <ImageView
-        android:id="@+id/widget_tint"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:contentDescription="@null"
-        android:scaleType="fitXY"
-        android:src="@drawable/widget_background" />
-
-    <ImageView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:contentDescription="@null"
-        android:scaleType="fitXY"
-        android:src="@drawable/widget_shade" />
-
+    android:layout_height="match_parent"
+    android:id="@+id/widget_root">
+<ImageView
+    android:id="@+id/widget_tint"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription="@null"
+    android:scaleType="fitXY"
+    android:src="@drawable/widget_background" />
+<ImageView
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription="@null"
+    android:scaleType="fitXY"
+    android:src="@drawable/widget_shade" />
 <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:paddingStart="14dp"
-    android:paddingTop="10dp"
-    android:paddingEnd="8dp"
-    android:paddingBottom="8dp">
-
-    <!-- Cabecera: VITROLA · LADO A · PISTA 03 DE 12 ........ corazón -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/widget_header"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.12"
-            android:maxLines="1"
-            android:text="VITROLA"
-            android:textColor="#D2B57A"
-            android:textSize="10sp" />
-
-        <ImageButton
-            android:id="@+id/widget_fav"
-            android:layout_width="48dp"
-            android:layout_height="32dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Favorita"
-            android:src="@drawable/ic_widget_fav_off" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <ImageView
-            android:id="@+id/widget_cover"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:contentDescription="@null"
-            android:scaleType="fitCenter"
-            android:src="@mipmap/ic_launcher" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1.15"
-            android:orientation="vertical"
-            android:paddingStart="12dp"
-            android:paddingEnd="6dp">
-
-            <TextView
-                android:id="@+id/widget_title"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFamily="serif"
-                android:maxLines="1"
-                android:text="Vitrola"
-                android:textColor="#EDE6D3"
-                android:textSize="17sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widget_artist"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Toca para abrir"
-                android:textColor="#B8B2A3"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/widget_next_up"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="#D2B57A"
-                android:textSize="11sp"
-                android:visibility="gone" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- Tiempo: transcurrido (corre solo) · barra · total -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingEnd="6dp">
-
-        <Chronometer
-            android:id="@+id/widget_elapsed"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="#9AA0A6"
-            android:textSize="10sp" />
-
-        <TextView
-            android:id="@+id/widget_paused"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="#9AA0A6"
-            android:textSize="10sp"
-            android:visibility="gone" />
-
-        <ProgressBar
-            android:id="@+id/widget_progress"
-            style="@android:style/Widget.ProgressBar.Horizontal"
-            android:layout_width="0dp"
-            android:layout_height="3dp"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp"
-            android:layout_weight="1"
-            android:max="1000"
-            android:progressDrawable="@drawable/widget_progress" />
-
-        <TextView
-            android:id="@+id/widget_total"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="#9AA0A6"
-            android:textSize="10sp" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:gravity="center"
-        android:orientation="horizontal">
-
-        <ImageButton
-            android:id="@+id/widget_prev"
-            android:layout_width="56dp"
-            android:layout_height="48dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Anterior"
-            android:src="@drawable/ic_widget_prev" />
-
-        <ImageButton
-            android:id="@+id/widget_play"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="12dp"
-            android:layout_marginEnd="12dp"
-            android:background="@drawable/widget_play_bg"
-            android:contentDescription="Reproducir o pausar"
-            android:padding="10dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_widget_play" />
-
-        <ImageButton
-            android:id="@+id/widget_next"
-            android:layout_width="56dp"
-            android:layout_height="48dp"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Siguiente"
-            android:src="@drawable/ic_widget_next" />
-    </LinearLayout>
+    android:paddingStart="12dp"
+    android:paddingEnd="10dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="4dp">
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:orientation="horizontal"
+    android:gravity="center_vertical">
+<ImageView
+    android:id="@+id/widget_cover"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:contentDescription="@null"
+    android:scaleType="fitCenter"
+    android:src="@mipmap/ic_launcher"
+    android:layout_weight="0.8" />
+<LinearLayout
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1.2"
+    android:orientation="vertical"
+    android:paddingStart="10dp">
+<TextView
+    android:id="@+id/widget_title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:textColor="#EDE6D3"
+    android:textSize="16sp"
+    android:fontFamily="serif"
+    android:textStyle="bold"
+    android:text="Vitrola" />
+<TextView
+    android:id="@+id/widget_artist"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:textColor="#B8B2A3"
+    android:textSize="13sp"
+    android:text="Toca para abrir" />
+</LinearLayout>
+<ImageButton
+    android:id="@+id/widget_fav"
+    android:layout_width="40dp"
+    android:layout_height="32dp"
+    android:background="?android:attr/selectableItemBackgroundBorderless"
+    android:contentDescription="Favorita"
+    android:src="@drawable/ic_widget_fav_off" />
+</LinearLayout>
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical">
+<Chronometer
+    android:id="@+id/widget_elapsed"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:textColor="#9AA0A6"
+    android:textSize="10sp" />
+<TextView
+    android:id="@+id/widget_paused"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:textColor="#9AA0A6"
+    android:textSize="10sp"
+    android:visibility="gone" />
+<ProgressBar
+    android:id="@+id/widget_progress"
+    android:layout_width="0dp"
+    android:layout_height="3dp"
+    android:layout_marginStart="8dp"
+    android:layout_marginEnd="8dp"
+    android:layout_weight="1"
+    android:max="1000"
+    android:progressDrawable="@drawable/widget_progress"
+    style="@android:style/Widget.ProgressBar.Horizontal" />
+<TextView
+    android:id="@+id/widget_total"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:textColor="#9AA0A6"
+    android:textSize="10sp" />
+</LinearLayout>
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center">
+<ImageButton
+    android:id="@+id/widget_prev"
+    android:layout_width="56dp"
+    android:layout_height="44dp"
+    android:background="?android:attr/selectableItemBackgroundBorderless"
+    android:contentDescription="Anterior"
+    android:src="@drawable/ic_widget_prev" />
+<ImageButton
+    android:id="@+id/widget_play"
+    android:layout_width="44dp"
+    android:layout_height="44dp"
+    android:background="@drawable/widget_play_bg"
+    android:contentDescription="Reproducir o pausar"
+    android:src="@drawable/ic_widget_play"
+    android:padding="9dp"
+    android:scaleType="fitCenter"
+    android:layout_marginStart="12dp"
+    android:layout_marginEnd="12dp" />
+<ImageButton
+    android:id="@+id/widget_next"
+    android:layout_width="56dp"
+    android:layout_height="44dp"
+    android:background="?android:attr/selectableItemBackgroundBorderless"
+    android:contentDescription="Siguiente"
+    android:src="@drawable/ic_widget_next" />
+<ImageButton
+    android:id="@+id/widget_list"
+    android:layout_width="44dp"
+    android:layout_height="44dp"
+    android:background="?android:attr/selectableItemBackgroundBorderless"
+    android:contentDescription="Elegir playlist"
+    android:src="@drawable/ic_widget_list" />
+</LinearLayout>
 </LinearLayout>
 </FrameLayout>
