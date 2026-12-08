@@ -11,6 +11,11 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import android.os.Bundle
+import android.os.Handler
+import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.audio.AudioRendererEventListener
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import com.sebas.musicplayer.playback.gain.SongAudioRenderer
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
@@ -65,6 +70,24 @@ class PlaybackService : MediaSessionService() {
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                 .setAudioProcessors(arrayOf(gainProcessor))
                 .build()
+
+            override fun buildAudioRenderers(
+                context: Context,
+                extensionRendererMode: Int,
+                mediaCodecSelector: MediaCodecSelector,
+                enableDecoderFallback: Boolean,
+                audioSink: AudioSink,
+                eventHandler: Handler,
+                eventListener: AudioRendererEventListener,
+                out: ArrayList<Renderer>,
+            ) {
+                out.add(
+                    SongAudioRenderer(
+                        context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback,
+                        eventHandler, eventListener, audioSink, gainProcessor, container.songGains::gainOf,
+                    ),
+                )
+            }
         }
         val exo = ExoPlayer.Builder(this, renderers)
             .setAudioAttributes(
@@ -104,11 +127,8 @@ class PlaybackService : MediaSessionService() {
         exo.addListener(reshuffleListener)
         exo.addListener(modeButtonListener)
         exo.addListener(widgetListener)
-        exo.addListener(gainListener)
         pushWidget(exo)
-        // Si se cambia el volumen de la canción que suena (o terminan de cargar), se oye al momento.
         container.startPlayTracking()
-        scope.launch { container.songGains.gains.collect { applyGain(exo) } }
         scope.launch {
             container.statsRepository.favoriteIds.collect { favoriteIds = it.toSet(); pushWidget(exo) }
         }
@@ -120,17 +140,6 @@ class PlaybackService : MediaSessionService() {
             }
         }
         mediaSession?.setCustomLayout(ImmutableList.of(modeButton(exo)))
-    }
-
-    private val gainListener = object : Player.Listener {
-        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            player?.let(::applyGain)
-        }
-    }
-
-    private fun applyGain(p: Player) {
-        val id = p.currentMediaItem?.mediaId?.toLongOrNull()
-        gainProcessor.gainDb = if (id == null) 0f else container.songGains.gainOf(id)
     }
 
     /** Mantiene el widget de inicio al día con la canción y el estado play/pausa. */

@@ -19,7 +19,10 @@ class SongCoverRepository(
 
     /** Ruta de la portada de cada canción; si el archivo ya no existe, no cuenta. */
     suspend fun paths(): Map<Long, String> = withContext(Dispatchers.IO) {
-        dao.getAll().filter { File(it.path).exists() }.associate { it.songId to it.path }
+        val rows = dao.getAll()
+        // Muchas canciones comparten archivo: cada uno se mira una sola vez.
+        val present = rows.mapTo(HashSet()) { it.path }.filterTo(HashSet()) { File(it).exists() }
+        rows.filter { it.path in present }.associate { it.songId to it.path }
     }
 
     /** false si no se pudo leer [source]; en ese caso no cambia nada. */

@@ -104,7 +104,8 @@ class AppContainer(context: Context) {
         if (!tracking.compareAndSet(false, true)) return
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             playerController.state
-                .map { it.currentSong?.id }
+                // En pausa no cuenta: el reloj de 20 s vuelve a empezar al reanudar.
+                .map { state -> state.currentSong?.id?.takeIf { state.isPlaying } }
                 .distinctUntilChanged()
                 .collectLatest { id ->
                     if (id != null) {

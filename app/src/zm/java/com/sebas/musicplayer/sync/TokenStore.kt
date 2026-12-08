@@ -25,8 +25,17 @@ internal fun syncPrefs(context: Context): SharedPreferences =
 internal class TokenStore(context: Context) {
     private val prefs = syncPrefs(context)
 
+    /** Sin descifrar: sirve para la pantalla (hilo principal) y deja borrar un token ilegible. */
+    fun exists(): Boolean = prefs.contains(TOKEN)
+
     fun save(token: String) {
-        val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, key()) }
+        val cipher = try {
+            encryptCipher()
+        } catch (e: Exception) {
+            // Llave dañada: se descarta y se crea otra.
+            KeyStore.getInstance(KEYSTORE).apply { load(null) }.deleteEntry(KEY_ALIAS)
+            encryptCipher()
+        }
         val encrypted = cipher.doFinal(token.toByteArray(Charsets.UTF_8))
         prefs.edit().putString(TOKEN, "${encode(cipher.iv)}:${encode(encrypted)}").apply()
     }
@@ -46,6 +55,8 @@ internal class TokenStore(context: Context) {
     fun clear() {
         prefs.edit().remove(TOKEN).apply()
     }
+
+    private fun encryptCipher(): Cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, key()) }
 
     private fun encode(bytes: ByteArray): String = Base64.getEncoder().encodeToString(bytes)
 

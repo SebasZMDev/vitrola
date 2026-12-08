@@ -27,7 +27,7 @@ internal object CloudSync {
 
     fun state(context: Context): CloudState {
         val prefs = syncPrefs(context)
-        val hasToken = TokenStore(context).read() != null
+        val hasToken = TokenStore(context).exists()
         return CloudState(
             hasToken = hasToken,
             auto = hasToken && prefs.getBoolean(AUTO, false),
@@ -68,7 +68,12 @@ internal object CloudSync {
     suspend fun run(context: Context, force: Boolean): SyncStatus? = running.withLock {
         withContext(Dispatchers.IO) {
             if (!force && blocksAuto(status(context))) return@withContext null
-            val token = TokenStore(context).read() ?: return@withContext null
+            val token = TokenStore(context).read()
+            if (token == null) {
+                // Sin token legible la tarea diaria no tiene nada que hacer.
+                SyncWorker.cancel(context)
+                return@withContext null
+            }
             uploadingFlow.value = true
             try {
                 val lastHash = syncPrefs(context).getString(LAST_HASH, null)
