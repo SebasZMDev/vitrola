@@ -111,18 +111,20 @@
     android:gravity="center">
 <ImageButton
     android:id="@+id/widget_fav"
-    android:layout_width="44dp"
+    android:layout_width="0dp"
     android:layout_height="48dp"
     android:background="?android:attr/selectableItemBackgroundBorderless"
     android:contentDescription="Favorita"
-    android:src="@drawable/ic_widget_fav_off" />
+    android:src="@drawable/ic_widget_fav_off" 
+    android:layout_weight="1" />
 <ImageButton
     android:id="@+id/widget_prev"
-    android:layout_width="52dp"
+    android:layout_width="0dp"
     android:layout_height="48dp"
     android:background="?android:attr/selectableItemBackgroundBorderless"
     android:contentDescription="Anterior"
-    android:src="@drawable/ic_widget_prev" />
+    android:src="@drawable/ic_widget_prev" 
+    android:layout_weight="1" />
 <ImageButton
     android:id="@+id/widget_play"
     android:layout_width="56dp"
@@ -136,18 +138,20 @@
     android:layout_marginEnd="8dp" />
 <ImageButton
     android:id="@+id/widget_next"
-    android:layout_width="52dp"
+    android:layout_width="0dp"
     android:layout_height="48dp"
     android:background="?android:attr/selectableItemBackgroundBorderless"
     android:contentDescription="Siguiente"
-    android:src="@drawable/ic_widget_next" />
+    android:src="@drawable/ic_widget_next" 
+    android:layout_weight="1" />
 <ImageButton
     android:id="@+id/widget_list"
-    android:layout_width="44dp"
+    android:layout_width="0dp"
     android:layout_height="48dp"
     android:background="?android:attr/selectableItemBackgroundBorderless"
     android:contentDescription="Elegir playlist"
-    android:src="@drawable/ic_widget_list" />
+    android:src="@drawable/ic_widget_list" 
+    android:layout_weight="1" />
 </LinearLayout>
 <TextView
     android:id="@+id/widget_next_up"

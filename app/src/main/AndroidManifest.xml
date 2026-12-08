@@ -36,6 +36,7 @@
 
         <activity
             android:name=".widget.PickerActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:excludeFromRecents="true"
             android:exported="false"
             android:taskAffinity=""
