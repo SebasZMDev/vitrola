@@ -118,6 +118,11 @@ class AppContainer(context: Context) {
     /** Ids de canciones eliminadas del teléfono; las listas abiertas las quitan al instante. */
     val songDeletions = MutableSharedFlow<Set<Long>>(extraBufferCapacity = 8)
 
+    init {
+        // Una canción eliminada no debe dejar su portada ocupando espacio.
+        appScope.launch { songDeletions.collect { songCovers.removeCovers(it.toList()) } }
+    }
+
     val folderRepository: FolderRepository by lazy { MediaStoreFolderRepository(appContext.contentResolver) }
 
     val playerController: PlayerController by lazy {

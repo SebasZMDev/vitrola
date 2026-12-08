@@ -11,6 +11,8 @@ import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.HideImage
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.SelectAll
@@ -27,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -95,6 +98,10 @@ fun SelectionBar(
     var addingToPlaylist by rememberSaveable { mutableStateOf(false) }
     var editingMetadata by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    val covers = LocalSongCovers.current
+    val hasCover by produceState(false, menu, selection.keys) {
+        value = menu && covers.hasCover(items.filter { it.key in selection.keys }.map { it.song.id })
+    }
 
     LaunchedEffect(items) { selection.retain(items.map { it.key }) }
     BackHandler { selection.clear() }
@@ -170,6 +177,18 @@ fun SelectionBar(
                         leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
                         onClick = { menu = false; editingMetadata = true },
                     )
+                    DropdownMenuItem(
+                        text = { Text("Cambiar portada") },
+                        leadingIcon = { Icon(Icons.Filled.Image, contentDescription = null) },
+                        onClick = { menu = false; covers.change(songs().map { it.id }) { selection.clear() } },
+                    )
+                    if (hasCover) {
+                        DropdownMenuItem(
+                            text = { Text("Quitar portada") },
+                            leadingIcon = { Icon(Icons.Filled.HideImage, contentDescription = null) },
+                            onClick = { menu = false; covers.remove(songs().map { it.id }); selection.clear() },
+                        )
+                    }
                     if (onRemoveFromPlaylist != null) {
                         DropdownMenuItem(
                             text = { Text("Quitar de la playlist") },

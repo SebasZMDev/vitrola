@@ -41,6 +41,7 @@ class SearchViewModel(
     private val songRepository: SongRepository,
     private val playerController: PlayerController,
     deletions: kotlinx.coroutines.flow.Flow<Set<Long>>,
+    edits: kotlinx.coroutines.flow.Flow<Unit>,
 ) : ViewModel() {
 
     private val allSongs = MutableStateFlow<List<Song>?>(null)
@@ -54,6 +55,7 @@ class SearchViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchResults())
 
     init {
+        viewModelScope.launch { edits.collect { allSongs.value = songRepository.getSongs() } }
         viewModelScope.launch { deletions.collect { ids -> allSongs.value = allSongs.value?.filter { it.id !in ids } } }
         viewModelScope.launch {
             allSongs.value = try {
@@ -93,7 +95,7 @@ class SearchViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as MusicApp
-                SearchViewModel(app.container.songRepository, app.container.playerController, app.container.songDeletions)
+                SearchViewModel(app.container.songRepository, app.container.playerController, app.container.songDeletions, app.container.songEdits)
             }
         }
     }

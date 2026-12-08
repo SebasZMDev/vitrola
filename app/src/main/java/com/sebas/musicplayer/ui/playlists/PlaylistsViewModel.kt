@@ -26,6 +26,7 @@ class PlaylistsViewModel(
     private val application: Application,
     private val repository: PlaylistRepository,
     private val songRepository: SongRepository,
+    edits: kotlinx.coroutines.flow.Flow<Unit>,
 ) : ViewModel() {
 
     private val songsById = MutableStateFlow<Map<Long, Song>>(emptyMap())
@@ -43,6 +44,7 @@ class PlaylistsViewModel(
 
     init {
         viewModelScope.launch { songsById.value = songRepository.getSongs().associateBy { it.id } }
+        viewModelScope.launch { edits.collect { songsById.value = songRepository.getSongs().associateBy { it.id } } }
     }
 
     val playlists: StateFlow<List<Playlist>> = repository.observePlaylists()
@@ -89,7 +91,7 @@ class PlaylistsViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as MusicApp
-                PlaylistsViewModel(app, app.container.playlistRepository, app.container.songRepository)
+                PlaylistsViewModel(app, app.container.playlistRepository, app.container.songRepository, app.container.songEdits)
             }
         }
     }

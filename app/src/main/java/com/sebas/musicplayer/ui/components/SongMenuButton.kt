@@ -17,6 +17,8 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.HideImage
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.AlertDialog
@@ -33,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -91,6 +94,8 @@ fun SongMenuButton(
             val deleteSongs = LocalDeleteSongs.current
             val favoriteIds by viewModel.favoriteIds.collectAsState()
             val isFavorite = song.id in favoriteIds
+            val covers = LocalSongCovers.current
+            val hasCover by produceState(false, song.id) { value = covers.hasCover(listOf(song.id)) }
             DropdownMenu(expanded = true, onDismissRequest = { expanded = false }) {
                 Row(Modifier.padding(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     QuickAction(
@@ -117,6 +122,18 @@ fun SongMenuButton(
                     leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
                     onClick = { expanded = false; showEditDialog = true },
                 )
+                DropdownMenuItem(
+                    text = { Text("Cambiar portada") },
+                    leadingIcon = { Icon(Icons.Default.Image, contentDescription = null) },
+                    onClick = { expanded = false; covers.change(listOf(song.id)) },
+                )
+                if (hasCover) {
+                    DropdownMenuItem(
+                        text = { Text("Quitar portada") },
+                        leadingIcon = { Icon(Icons.Default.HideImage, contentDescription = null) },
+                        onClick = { expanded = false; covers.remove(listOf(song.id)) },
+                    )
+                }
                 extraItems?.invoke { expanded = false }
                 DropdownMenuItem(
                     text = { Text("Eliminar del teléfono") },
