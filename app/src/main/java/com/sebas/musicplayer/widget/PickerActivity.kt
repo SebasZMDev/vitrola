@@ -54,7 +54,7 @@ class PickerActivity : ComponentActivity() {
             Manifest.permission.READ_EXTERNAL_STORAGE
         }
         if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
-            startActivity(Intent(this, MainActivity::class.java))
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             finish()
             return
         }
@@ -74,6 +74,7 @@ class PickerActivity : ComponentActivity() {
     @Composable
     private fun Picker() {
         val container = (application as MusicApp).container
+        var failed by remember { mutableStateOf(false) }
         val entries by produceState<List<PickerEntry>?>(null) {
             value = runCatching {
                 val repo = container.playlistRepository
@@ -82,7 +83,7 @@ class PickerActivity : ComponentActivity() {
                     favoriteIds = container.statsRepository.favoriteIds.first(),
                     playlists = repo.observePlaylists().first().map { it to repo.observeSongIds(it.id).first() },
                 )
-            }.getOrDefault(emptyList())
+            }.onFailure { failed = true }.getOrDefault(emptyList())
         }
         var chosen by remember { mutableStateOf(false) }
 
@@ -93,6 +94,7 @@ class PickerActivity : ComponentActivity() {
                 val list = entries
                 when {
                     list == null -> Text("Cargando…")
+                    failed -> Text("No se pudo cargar la música")
                     list.isEmpty() -> Text("No hay música")
                     else -> LazyColumn(Modifier.heightIn(max = 400.dp)) {
                         items(list) { entry ->

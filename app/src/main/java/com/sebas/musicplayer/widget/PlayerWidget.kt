@@ -9,9 +9,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.util.SizeF
 import android.os.SystemClock
 import android.text.format.DateUtils
 import android.view.KeyEvent
@@ -21,11 +19,14 @@ import androidx.core.graphics.ColorUtils
 import com.sebas.musicplayer.MusicApp
 import com.sebas.musicplayer.R
 import com.sebas.musicplayer.playback.PlaybackService
+import com.sebas.musicplayer.playback.session.QueueStore
+import com.sebas.musicplayer.playback.session.SavedQueue
 import com.sebas.musicplayer.ui.MainActivity
 import com.sebas.musicplayer.ui.components.dominantColor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
 
@@ -45,6 +46,24 @@ data class WidgetState(
     val isFavorite: Boolean,
 )
 
+/** Estado del widget a partir de la cola guardada (sin reproductor encendido). */
+internal fun widgetStateFrom(queue: SavedQueue, favoriteIds: Set<Long>): WidgetState {
+    val song = queue.songs[queue.index]
+    return WidgetState(
+        songId = song.id,
+        title = song.title,
+        artist = song.artist,
+        artworkUri = song.artworkUri,
+        isPlaying = false,
+        positionMs = queue.positionMs,
+        durationMs = song.durationMs,
+        track = queue.index + 1,
+        trackCount = queue.songs.size,
+        nextTitle = queue.songs.getOrNull(queue.index + 1)?.title,
+        isFavorite = song.id in favoriteIds,
+    )
+}
+
 /** Mientras la canción suena solo cambia la posición: basta con mover la barra. */
 internal fun onlyPositionChanged(old: WidgetState?, new: WidgetState?): Boolean =
     old != null && new != null && old.copy(positionMs = new.positionMs) == new
@@ -59,12 +78,30 @@ class PlayerWidget : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
         // Al poner el widget (o reiniciar el teléfono) mostramos lo último que sabemos.
-        update(context, last, force = true)
+        redraw(context)
     }
 
-    /** Antes de Android 12 el sistema no elige el diseño: se redibuja al cambiar el tamaño. */
+    /** Al cambiar de tamaño toca otro diseño. */
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {
-        update(context, last, force = true)
+        redraw(context)
+    }
+
+    /** Redibuja con lo último que sabemos; si el proceso estaba apagado, con la cola guardada. */
+    private fun redraw(context: Context) {
+        last?.let { return update(context, it, force = true) }
+        val app = context.applicationContext as MusicApp
+        val pending = goAsync()
+        bg.launch {
+            try {
+                val state = QueueStore(app).load()?.let { queue ->
+                    widgetStateFrom(queue, app.container.statsRepository.favoriteIds.first().toSet())
+                }
+                // Si mientras tanto el servicio publicó algo, eso manda.
+                update(app, last ?: state, force = true)
+            } finally {
+                pending.finish()
+            }
+        }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -136,22 +173,14 @@ class PlayerWidget : AppWidgetProvider() {
             WidgetSize.LARGE -> R.layout.widget_player_large
         }
 
-        /** Entrega a cada widget las vistas de su tamaño. En Android 12+ van las tres y elige el launcher. */
+        /**
+         * Entrega a cada widget las vistas de su tamaño. Un solo diseño por widget: con el mapa de tamaños
+         * de Android 12 las actualizaciones parciales (la barra) se descartan.
+         */
         private fun sized(manager: AppWidgetManager, ids: IntArray, make: (Int) -> RemoteViews, send: (Int, RemoteViews) -> Unit) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val views = RemoteViews(
-                    mapOf(
-                        SizeF(180f, 40f) to make(layoutFor(WidgetSize.SMALL)),
-                        SizeF(180f, MEDIUM_FROM_DP.toFloat()) to make(layoutFor(WidgetSize.MEDIUM)),
-                        SizeF(180f, LARGE_FROM_DP.toFloat()) to make(layoutFor(WidgetSize.LARGE)),
-                    ),
-                )
-                ids.forEach { send(it, views) }
-            } else {
-                ids.forEach { id ->
-                    val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-                    send(id, make(layoutFor(widgetSizeFor(height))))
-                }
+            ids.forEach { id ->
+                val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+                send(id, make(layoutFor(widgetSizeFor(height))))
             }
         }
 
