@@ -12,4 +12,10 @@ class WidgetSizeTest {
         assertEquals(WidgetSize.MEDIUM, widgetSizeFor(229))
         assertEquals(WidgetSize.LARGE, widgetSizeFor(230))
     }
+
+    @Test fun `solo el widget grande dibuja la funda en alta`() {
+        assertEquals(600, artSideFor(WidgetSize.LARGE))
+        assertEquals(300, artSideFor(WidgetSize.MEDIUM))
+        assertEquals(300, artSideFor(WidgetSize.SMALL))
+    }
 }

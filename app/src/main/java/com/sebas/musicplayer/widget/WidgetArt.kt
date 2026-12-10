@@ -15,9 +15,12 @@ private const val SIDE = 300
  * La funda con el vinilo asomando. Se dibuja una sola vez por canción (en el hilo del widget)
  * y el resultado se reutiliza: no hay animación ni trabajo por cuadro.
  */
-internal fun sleeveArt(cover: Bitmap?): Bitmap {
-    val out = Bitmap.createBitmap(WIDTH, SIDE, Bitmap.Config.ARGB_8888)
+internal fun sleeveArt(cover: Bitmap?, side: Int): Bitmap {
+    // Las medidas de abajo son para SIDE; el lienzo las escala al tamaño pedido.
+    val factor = side / SIDE.toFloat()
+    val out = Bitmap.createBitmap((WIDTH * factor).toInt(), side, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(out)
+    canvas.scale(factor, factor)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     // Disco: negro, surcos, borde latón para separarlo del fondo y etiqueta.

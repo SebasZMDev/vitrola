@@ -133,7 +133,7 @@ class PlayerWidget : AppWidgetProvider() {
 
         /** Funda ya dibujada de la última canción (solo la usa el hilo [io]): pausar/reanudar no la repite. */
         private var cachedCoverUri: Uri? = null
-        private var cachedArt: Bitmap? = null
+        private val cachedArt = mutableMapOf<Int, Bitmap>()
         private var cachedTint: Int? = null
 
         /** [force]: redibujar aunque el estado sea igual (el sistema acaba de poner o restaurar el widget). */
@@ -149,19 +149,26 @@ class PlayerWidget : AppWidgetProvider() {
             io.execute {
                 if (progressOnly && state != null) {
                     // Sin reenviar la carátula ni el resto del widget.
-                    sized(manager, ids, { layout -> RemoteViews(app.packageName, layout).also { bindProgress(it, state) } }) { id, views ->
+                    sized(manager, ids, { size -> RemoteViews(app.packageName, layoutFor(size)).also { bindProgress(it, state) } }) { id, views ->
                         manager.partiallyUpdateAppWidget(id, views)
                     }
                     return@execute
                 }
                 val uri = state?.artworkUri
-                val art = cachedArt?.takeIf { uri == cachedCoverUri } ?: run {
-                    val cover = uri?.let { loadCover(app, it) }
-                    cachedTint = cover?.let(::tintFrom)
+                if (uri != cachedCoverUri) {
+                    cachedArt.clear()
+                    cachedTint = null
                     cachedCoverUri = uri
-                    sleeveArt(cover).also { cachedArt = it }
                 }
-                sized(manager, ids, { layout -> build(app, layout, state, art, cachedTint) }) { id, views ->
+                fun artFor(side: Int): Bitmap = cachedArt.getOrPut(side) {
+                    val cover = uri?.let { loadCover(app, it, side) }
+                    if (cover != null && cachedTint == null) cachedTint = tintFrom(cover)
+                    sleeveArt(cover, side)
+                }
+                sized(manager, ids, { size ->
+                    val art = artFor(artSideFor(size))
+                    build(app, layoutFor(size), state, art, cachedTint)
+                }) { id, views ->
                     manager.updateAppWidget(id, views)
                 }
             }
@@ -177,10 +184,10 @@ class PlayerWidget : AppWidgetProvider() {
          * Entrega a cada widget las vistas de su tamaño. Un solo diseño por widget: con el mapa de tamaños
          * de Android 12 las actualizaciones parciales (la barra) se descartan.
          */
-        private fun sized(manager: AppWidgetManager, ids: IntArray, make: (Int) -> RemoteViews, send: (Int, RemoteViews) -> Unit) {
+        private fun sized(manager: AppWidgetManager, ids: IntArray, make: (WidgetSize) -> RemoteViews, send: (Int, RemoteViews) -> Unit) {
             ids.forEach { id ->
                 val height = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-                send(id, make(layoutFor(widgetSizeFor(height))))
+                send(id, make(widgetSizeFor(height)))
             }
         }
 
@@ -296,11 +303,11 @@ class PlayerWidget : AppWidgetProvider() {
         }
 
         /** Carátula reducida (el widget viaja por binder: un bitmap grande lo rompe). */
-        private fun loadCover(context: Context, uri: Uri): Bitmap? = runCatching {
+        private fun loadCover(context: Context, uri: Uri, side: Int): Bitmap? = runCatching {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
             var sample = 1
-            while (bounds.outWidth / sample > 300) sample *= 2
+            while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= side) sample *= 2
             val opts = BitmapFactory.Options().apply { inSampleSize = sample }
             context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
         }.getOrNull()
