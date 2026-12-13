@@ -6,6 +6,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +30,7 @@ sealed interface LevelingState {
 }
 
 /**
- * Mide las canciones de a una y aplica el nivelado solo al terminar.
+ * Mide las canciones de a [PARALLELISM] a la vez y aplica el nivelado solo al terminar.
  * Vive en [scope] (el de la app), así sigue aunque se cierre la pantalla.
  */
 class LibraryLeveler(
@@ -103,20 +109,32 @@ class LibraryLeveler(
         try {
             val list = songs()
             publish(mine, LevelingState.Running(0, list.size))
-            val measures = HashMap<Long, Loudness>()
-            var failed = 0
-            list.forEachIndexed { index, song ->
-                currentCoroutineContext().ensureActive()
-                val loudness = try {
-                    measure(song)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    null
-                }
-                if (loudness == null) failed++ else measures[song.id] = loudness
-                publish(mine, LevelingState.Running(index + 1, list.size))
+            val semaphore = Semaphore(PARALLELISM)
+            val finished = AtomicInteger(0)
+            val results = coroutineScope {
+                list.map { song ->
+                    async {
+                        semaphore.withPermit {
+                            currentCoroutineContext().ensureActive()
+                            val loudness = try {
+                                measure(song)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                null
+                            }
+                            // Contar y publicar juntos, para que el progreso no retroceda.
+                            synchronized(lock) {
+                                publish(mine, LevelingState.Running(finished.incrementAndGet(), list.size))
+                            }
+                            loudness
+                        }
+                    }
+                }.awaitAll()
             }
+            val measures = HashMap<Long, Loudness>()
+            list.forEachIndexed { index, song -> results[index]?.let { measures[song.id] = it } }
+            val failed = results.count { it == null }
             val plan = planLevel(measures, manualIds())
             val context = currentCoroutineContext()
             // Bajo el candado: o [cancel] llegó antes y se detiene aquí, o ya no puede cancelar.
@@ -132,6 +150,10 @@ class LibraryLeveler(
         } catch (_: Exception) {
             publish(mine, LevelingState.Failed)
         }
+    }
+
+    companion object {
+        const val PARALLELISM = 4
     }
 
     private fun publish(mine: Int, value: LevelingState) = synchronized(lock) {
