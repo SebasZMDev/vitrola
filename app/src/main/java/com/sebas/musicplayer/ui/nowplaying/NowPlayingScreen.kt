@@ -116,12 +116,16 @@ fun NowPlayingRoute(
         songGainDb = songGain,
         volumeContent = { dismiss ->
             val leveling by viewModel.leveling.collectAsStateWithLifecycle()
+            val peaks by viewModel.peaks.collectAsStateWithLifecycle()
             SongVolumeSheet(
                 songTitle = state.currentSong?.title.orEmpty(),
                 gainDb = songGain,
                 leveling = leveling,
                 onGainChange = viewModel::setSongGain,
                 onLevel = viewModel::levelSong,
+                peaks = peaks,
+                onProtect = viewModel::protectPeaks,
+                onUnprotect = viewModel::unprotectPeaks,
                 onDismiss = dismiss,
             )
         },
