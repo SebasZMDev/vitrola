@@ -3,6 +3,7 @@ package com.sebas.musicplayer.playback.gain
 import java.io.File
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -49,6 +50,30 @@ class PeakCurveStoreTest {
         assertArrayEquals(PeakMath.reduction(floatArrayOf(-6f, -6f), 10f), b, 0f)
         assertTrue(b[0] < a[0])
         assertNull(s.reductionFor(99, 0f))
+    }
+
+    @Test fun save_after_a_miss_is_visible() {
+        val s = store()
+        assertNull(s.peaks(7))
+        s.save(7, floatArrayOf(-4f))
+        assertArrayEquals(floatArrayOf(-4f), s.peaks(7), 0f)
+    }
+
+    @Test fun delete_invalidates_memoized_reduction() {
+        val s = store()
+        s.save(8, floatArrayOf(-6f))
+        assertNotNull(s.reductionFor(8, 0f))
+        s.delete(8)
+        assertNull(s.reductionFor(8, 0f))
+    }
+
+    @Test fun save_again_invalidates_memoized_reduction() {
+        val s = store()
+        s.save(10, floatArrayOf(-20f))
+        val a = s.reductionFor(10, 0f)!!
+        s.save(10, floatArrayOf(-6f))
+        val b = s.reductionFor(10, 0f)!!
+        assertTrue(b[0] < a[0])
     }
 
     @Test fun has_reflects_state() {

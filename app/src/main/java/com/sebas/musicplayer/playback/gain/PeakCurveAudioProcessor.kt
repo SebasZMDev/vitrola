@@ -47,7 +47,9 @@ class PeakCurveAudioProcessor : BaseAudioProcessor() {
                 val pos = start + (frame * usPerFrame).toLong()
                 val f = GainMath.factor(PeakMath.reductionAt(curve, pos))
                 for (c in 0 until channels) {
-                    if (isFloat) {
+                    if (f == 1f) {
+                        if (isFloat) out.putFloat(input.getFloat()) else out.putShort(input.getShort())
+                    } else if (isFloat) {
                         out.putFloat(GainMath.apply(input.getFloat(), f))
                     } else {
                         val s = GainMath.apply(input.getShort() / 32768f, f)

@@ -87,4 +87,22 @@ class PeakMathTest {
     fun reduction_at_negative_position_uses_first() {
         assertEquals(-3f, PeakMath.reductionAt(floatArrayOf(-3f, -8f), -500L), 0f)
     }
+
+    @Test
+    fun reduction_of_negative_infinity_peak_is_zero() {
+        val r = PeakMath.reduction(floatArrayOf(Float.NEGATIVE_INFINITY, Float.NEGATIVE_INFINITY), 0f)
+        assertEquals(0f, r[0], 0f)
+        assertEquals(0f, r[1], 0f)
+    }
+
+    @Test
+    fun reduction_at_past_end_uses_last_value() {
+        val c = floatArrayOf(0f, -3f, -9f)
+        assertEquals(-9f, PeakMath.reductionAt(c, 10_000_000L), 0f)
+    }
+
+    @Test
+    fun reduction_of_empty_is_empty() {
+        assertEquals(0, PeakMath.reduction(FloatArray(0), 3f).size)
+    }
 }

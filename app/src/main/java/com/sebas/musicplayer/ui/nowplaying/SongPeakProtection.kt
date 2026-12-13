@@ -54,18 +54,22 @@ class SongPeakProtection(private val store: PeakCurveStore, private val scope: C
             refresh()
         }
         return scope.launch {
-            val peaks = try {
-                analyze()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            }
-            val saved = peaks != null && runCatching { store.save(songId, peaks) }.isSuccess
-            synchronized(this@SongPeakProtection) {
-                working.remove(songId)
-                if (!saved) failed.add(songId)
-                refresh()
+            var saved = false
+            try {
+                val peaks = try {
+                    analyze()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+                saved = peaks != null && runCatching { store.save(songId, peaks) }.isSuccess
+            } finally {
+                synchronized(this@SongPeakProtection) {
+                    working.remove(songId)
+                    if (!saved) failed.add(songId)
+                    refresh()
+                }
             }
         }
     }

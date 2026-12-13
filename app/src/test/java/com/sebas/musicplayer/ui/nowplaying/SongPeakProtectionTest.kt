@@ -3,6 +3,7 @@ package com.sebas.musicplayer.ui.nowplaying
 import com.sebas.musicplayer.playback.gain.PeakCurveStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -55,6 +56,22 @@ class SongPeakProtectionTest {
         sut.protect(1) { error("boom") }!!.join()
         assertEquals(PeaksUi.Failed, sut.state.value)
         assertFalse(store.has(1))
+    }
+
+    @Test fun cancelled_work_clears_working() = runBlocking {
+        sut.select(1)
+        val job = sut.protect(1) { throw kotlinx.coroutines.CancellationException("x") }!!
+        job.join()
+        assertFalse(sut.state.value == PeaksUi.Working)
+        assertEquals(PeaksUi.Failed, sut.state.value)
+    }
+
+    @Test fun cancelling_the_job_clears_working() = runBlocking {
+        sut.select(1)
+        val gate = CompletableDeferred<FloatArray?>()
+        val job = sut.protect(1) { gate.await() }!!
+        job.cancelAndJoin()
+        assertFalse(sut.state.value == PeaksUi.Working)
     }
 
     @Test fun unprotect_deletes_and_goes_off() = runBlocking {
