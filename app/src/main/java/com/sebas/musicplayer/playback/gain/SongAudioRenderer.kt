@@ -43,6 +43,8 @@ class SongAudioRenderer(
     sink: AudioSink,
     private val processor: GainAudioProcessor,
     private val gainOf: (Long) -> Float,
+    private val peakProcessor: PeakCurveAudioProcessor,
+    private val curveOf: (songId: Long, gainDb: Float) -> FloatArray?,
 ) : MediaCodecAudioRenderer(context, codecAdapterFactory, selector, enableDecoderFallback, handler, listener, sink) {
 
     private val streams = StreamSongs()
@@ -78,6 +80,9 @@ class SongAudioRenderer(
         }
         // En cada trozo: así un cambio desde el control de volumen también se oye al momento.
         processor.gainDb = gain
+        peakProcessor.curve = id?.let { curveOf(it, gain) }
+        // bufferPresentationTimeUs ya incluye outputStreamOffsetUs (BaseRenderer.readSource lo suma, Media3 1.8.0).
+        peakProcessor.positionUs = bufferPresentationTimeUs - outputStreamOffsetUs
         return super.processOutputBuffer(
             positionUs, elapsedRealtimeUs, codec, buffer, bufferIndex, bufferFlags, sampleCount,
             bufferPresentationTimeUs, isDecodeOnlyBuffer, isLastBuffer, format,

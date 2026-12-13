@@ -32,6 +32,7 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import com.sebas.musicplayer.playback.gain.GainAudioProcessor
+import com.sebas.musicplayer.playback.gain.PeakCurveAudioProcessor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -48,6 +49,7 @@ class PlaybackService : MediaSessionService() {
 
     /** Volumen propio de cada canción: va dentro de la cadena de audio (puede subir, no solo bajar). */
     private val gainProcessor = GainAudioProcessor()
+    private val peakProcessor = PeakCurveAudioProcessor()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var player: ExoPlayer? = null
@@ -68,7 +70,7 @@ class PlaybackService : MediaSessionService() {
             ): AudioSink = DefaultAudioSink.Builder(context)
                 .setEnableFloatOutput(enableFloatOutput)
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                .setAudioProcessors(arrayOf(gainProcessor))
+                .setAudioProcessors(arrayOf(gainProcessor, peakProcessor))
                 .build()
 
             override fun buildAudioRenderers(
@@ -85,6 +87,7 @@ class PlaybackService : MediaSessionService() {
                     SongAudioRenderer(
                         context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback,
                         eventHandler, eventListener, audioSink, gainProcessor, container.songGains::gainOf,
+                        peakProcessor, container.peakStore::reductionFor,
                     ),
                 )
             }
