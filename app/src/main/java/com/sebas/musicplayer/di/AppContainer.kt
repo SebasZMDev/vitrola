@@ -139,6 +139,11 @@ class AppContainer(context: Context) {
         )
     }
 
+    /** Picos por trozo de cada canción (los usa el reproductor para bajar los picos). */
+    val peakStore: com.sebas.musicplayer.playback.gain.PeakCurveStore by lazy {
+        com.sebas.musicplayer.playback.gain.PeakCurveStore(File(appContext.filesDir, "peaks"))
+    }
+
     /** "Nivelar toda la biblioteca". Una sola instancia: sigue aunque se salga de Configuración. */
     val libraryLeveler: com.sebas.musicplayer.playback.gain.LibraryLeveler by lazy {
         com.sebas.musicplayer.playback.gain.LibraryLeveler(
