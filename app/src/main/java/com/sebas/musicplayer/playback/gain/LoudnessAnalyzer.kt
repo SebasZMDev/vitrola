@@ -17,13 +17,53 @@ class LoudnessAnalyzer(private val context: Context) {
 
     /** null si el archivo no se pudo leer, es silencio o el decodificador se atascó. */
     suspend fun measure(uri: Uri): Loudness? = withContext(Dispatchers.Default) {
+        var meter: LoudnessMeter? = null
+        var meterRate = 0
+        var meterChannels = 0
+        val done = decode(uri) { buf, count, rate, channels ->
+            val m = meter
+            if (m == null || rate != meterRate || channels != meterChannels) {
+                meter = LoudnessMeter(rate, channels)
+                meterRate = rate
+                meterChannels = channels
+            }
+            meter!!.add(buf, count)
+        }
+        if (done) meter?.result() else null
+    }
+
+    /** Pico (dBFS) de cada trozo de [PeakMath.BLOCK_MS]; null si no se pudo leer o el decodificador se atascó. */
+    suspend fun peaks(uri: Uri): FloatArray? = withContext(Dispatchers.Default) {
+        var meter: PeakMeter? = null
+        var meterRate = 0
+        var meterChannels = 0
+        val done = decode(uri) { buf, count, rate, channels ->
+            val m = meter
+            if (m == null || rate != meterRate || channels != meterChannels) {
+                meter = PeakMeter(rate, channels)
+                meterRate = rate
+                meterChannels = channels
+            }
+            meter!!.add(buf, count)
+        }
+        if (done) meter?.result() else null
+    }
+
+    /**
+     * Decodifica [uri] y entrega las muestras (-1..1 intercaladas) a [onSamples] junto con el formato real.
+     * true si llegó al final; false si no se pudo leer o el decodificador se atascó.
+     */
+    private suspend fun decode(
+        uri: Uri,
+        onSamples: (FloatArray, Int, Int, Int) -> Unit,
+    ): Boolean {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         try {
             extractor.setDataSource(context, uri, null)
             val track = (0 until extractor.trackCount).firstOrNull {
                 extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
-            } ?: return@withContext null
+            } ?: return false
             extractor.selectTrack(track)
             val format = extractor.getTrackFormat(track)
             val dec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
@@ -31,7 +71,8 @@ class LoudnessAnalyzer(private val context: Context) {
             dec.configure(format, null, null, 0)
             dec.start()
 
-            var meter: LoudnessMeter? = null
+            var rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            var channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
             var isFloat = false
             var buf = FloatArray(16384)
             val info = MediaCodec.BufferInfo()
@@ -41,7 +82,7 @@ class LoudnessAnalyzer(private val context: Context) {
             val guard = DecodeGuard(durationUs / 1000, nowMs = { System.nanoTime() / 1_000_000 })
             while (true) {
                 coroutineContext.ensureActive()
-                if (guard.timedOut()) return@withContext null
+                if (guard.timedOut()) return false
                 if (!inputDone) {
                     val inIdx = dec.dequeueInputBuffer(10_000)
                     if (inIdx >= 0) {
@@ -67,10 +108,8 @@ class LoudnessAnalyzer(private val context: Context) {
                         val f = dec.outputFormat
                         isFloat = f.containsKey(MediaFormat.KEY_PCM_ENCODING) &&
                             f.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
-                        meter = LoudnessMeter(
-                            f.getInteger(MediaFormat.KEY_SAMPLE_RATE),
-                            f.getInteger(MediaFormat.KEY_CHANNEL_COUNT),
-                        )
+                        rate = f.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                        channels = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                     }
                     outIdx >= 0 -> {
                         val out = dec.getOutputBuffer(outIdx)!!.order(ByteOrder.nativeOrder())
@@ -80,21 +119,17 @@ class LoudnessAnalyzer(private val context: Context) {
                         if (buf.size < count) buf = FloatArray(count)
                         if (isFloat) out.asFloatBuffer().get(buf, 0, count)
                         else { val sb = out.asShortBuffer(); for (i in 0 until count) buf[i] = sb.get(i) / 32768f }
-                        val m = meter ?: LoudnessMeter(
-                            format.getInteger(MediaFormat.KEY_SAMPLE_RATE),
-                            format.getInteger(MediaFormat.KEY_CHANNEL_COUNT),
-                        ).also { meter = it }
-                        m.add(buf, count)
+                        onSamples(buf, count, rate, channels)
                         dec.releaseOutputBuffer(outIdx, false)
                         if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
                     }
                 }
             }
-            meter?.result()
+            return true
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
-            null
+            return false
         } finally {
             runCatching { codec?.stop() }
             runCatching { codec?.release() }
