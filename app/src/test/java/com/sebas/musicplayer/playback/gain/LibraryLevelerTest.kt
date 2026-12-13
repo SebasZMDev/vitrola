@@ -3,11 +3,14 @@ package com.sebas.musicplayer.playback.gain
 import com.sebas.musicplayer.domain.model.Song
 import io.mockk.mockk
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -79,7 +82,67 @@ class LibraryLevelerTest {
         withTimeout(5000) { stopped.await() }
         assertEquals(LevelingState.Idle, leveler.state.value)
         assertTrue(applied.isEmpty())
-        assertEquals(listOf(1L, 2L), measured.toList())
+        assertTrue(measured.containsAll(listOf(1L, 2L))) // en paralelo la 3 también puede arrancar
+    }
+
+    @Test
+    fun measures_up_to_four_at_once() = runBlocking {
+        val active = AtomicInteger(0)
+        val maxSeen = AtomicInteger(0)
+        val leveler = leveler(ids = (1L..10L).toList()) {
+            maxSeen.accumulateAndGet(active.incrementAndGet(), ::maxOf)
+            delay(50)
+            active.decrementAndGet()
+            Loudness(-14f, 0.5f)
+        }
+        leveler.start()
+        assertEquals(LevelingState.Done(10, 0), leveler.awaitEnd())
+        assertEquals(4, maxSeen.get())
+    }
+
+    @Test
+    fun one_failure_does_not_stop_the_others() = runBlocking {
+        val leveler = leveler(ids = (1L..6L).toList()) {
+            if (it == 3L) error("roto")
+            Loudness(-14f, 0.5f)
+        }
+        leveler.start()
+        assertEquals(LevelingState.Done(leveled = 5, failed = 1), leveler.awaitEnd())
+    }
+
+    @Test
+    fun progress_never_exceeds_total_and_ends_at_total() = runBlocking {
+        val seen = CopyOnWriteArrayList<LevelingState.Running>()
+        val leveler = leveler(ids = (1L..8L).toList())
+        val collector = scope.launch(Dispatchers.Unconfined) {
+            leveler.state.collect { if (it is LevelingState.Running) seen += it }
+        }
+        leveler.start()
+        leveler.awaitEnd()
+        collector.cancel()
+        val dones = seen.filter { it.total > 0 }.map { it.done }
+        assertTrue(dones.all { it <= 8 })
+        assertEquals(dones.sorted(), dones)
+        assertEquals(8, dones.last())
+    }
+
+    @Test
+    fun cancel_stops_pending_measurements() = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        val leveler = leveler(ids = (1L..20L).toList()) {
+            started.complete(Unit)
+            delay(200)
+            Loudness(-14f, 0.5f)
+        }
+        leveler.start()
+        withTimeout(5000) { started.await() }
+        leveler.cancel()
+        delay(100)
+        val countAtCancel = measured.size
+        delay(500)
+        assertEquals(countAtCancel, measured.size)
+        assertTrue(countAtCancel <= 4)
+        assertEquals(LevelingState.Idle, leveler.state.value)
     }
 
     @Test
