@@ -144,6 +144,11 @@ class AppContainer(context: Context) {
         com.sebas.musicplayer.playback.gain.PeakCurveStore(File(appContext.filesDir, "peaks"))
     }
 
+    /** Estado de "proteger de picos": una sola instancia, para que un análisis en curso sobreviva a la pantalla. */
+    val peakProtection: com.sebas.musicplayer.ui.nowplaying.SongPeakProtection by lazy {
+        com.sebas.musicplayer.ui.nowplaying.SongPeakProtection(peakStore, appScope)
+    }
+
     /** "Nivelar toda la biblioteca". Una sola instancia: sigue aunque se salga de Configuración. */
     val libraryLeveler: com.sebas.musicplayer.playback.gain.LibraryLeveler by lazy {
         com.sebas.musicplayer.playback.gain.LibraryLeveler(

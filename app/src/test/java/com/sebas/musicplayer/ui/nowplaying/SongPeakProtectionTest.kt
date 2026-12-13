@@ -8,6 +8,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -75,6 +76,19 @@ class SongPeakProtectionTest {
         assertEquals(PeaksUi.Off, sut.state.value)
         assertNotNull(store.peaks(1))
         sut.select(1)
+        assertEquals(PeaksUi.On, sut.state.value)
+    }
+
+    @Test fun shared_instance_shows_working_to_second_consumer_and_rejects_double_tap() = runBlocking {
+        sut.select(1)
+        val gate = CompletableDeferred<FloatArray?>()
+        val job = sut.protect(1) { gate.await() }!!
+        // Otro consumidor (pantalla nueva) vuelve a la misma canción.
+        sut.select(1)
+        assertEquals(PeaksUi.Working, sut.state.value)
+        assertNull(sut.protect(1) { floatArrayOf(-1f) })
+        gate.complete(floatArrayOf(-2f))
+        job.join()
         assertEquals(PeaksUi.On, sut.state.value)
     }
 }

@@ -158,7 +158,7 @@ class NowPlayingViewModel(
                     app.container.statsRepository,
                     app.container.lyricsRepository,
                     app.container.songGains,
-                    SongPeakProtection(app.container.peakStore, app.container.appScope),
+                    app.container.peakProtection,
                     com.sebas.musicplayer.playback.gain.LoudnessAnalyzer(app)::peaks,
                 )
             }
