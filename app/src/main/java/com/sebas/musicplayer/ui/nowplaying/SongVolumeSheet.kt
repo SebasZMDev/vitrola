@@ -52,6 +52,9 @@ fun SongVolumeSheet(
     leveling: LevelingUi,
     onGainChange: (Float) -> Unit,
     onLevel: () -> Unit,
+    peaks: PeaksUi,
+    onProtect: () -> Unit,
+    onUnprotect: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -106,6 +109,28 @@ fun SongVolumeSheet(
                 LevelingUi.Idle -> "Nivelar mide la canción y la lleva al volumen de las demás."
             }
             Text(hint, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = if (peaks == PeaksUi.On) onUnprotect else onProtect,
+                enabled = peaks != PeaksUi.Working,
+            ) {
+                if (peaks == PeaksUi.Working) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                if (peaks == PeaksUi.Working) Spacer(Modifier.width(8.dp))
+                Text(
+                    when (peaks) {
+                        PeaksUi.Working -> "Analizando…"
+                        PeaksUi.On -> "Quitar protección"
+                        else -> "Proteger de picos"
+                    },
+                )
+            }
+            val peaksHint = when (peaks) {
+                PeaksUi.Off -> "Baja solo los golpes más fuertes de esta canción; lo suave queda igual."
+                PeaksUi.Working -> "Escuchando la canción entera, tarda unos segundos."
+                PeaksUi.On -> "Protegida: los picos no pasan de un nivel seguro."
+                PeaksUi.Failed -> "No pude leer este archivo."
+            }
+            Text(peaksHint, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
         }
     }
 }

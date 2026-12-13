@@ -29,7 +29,11 @@ class NowPlayingViewModel(
     private val stats: SongStatsRepository,
     lyricsRepository: LyricsRepository,
     private val gains: com.sebas.musicplayer.playback.gain.SongGainRepository,
+    private val protection: SongPeakProtection,
+    private val analyzePeaks: suspend (android.net.Uri) -> FloatArray?,
 ) : ViewModel() {
+
+    val peaks: StateFlow<PeaksUi> = protection.state
 
     /** Volumen propio de la canción actual (dB). */
     val songGain: StateFlow<Float> = combine(
@@ -50,6 +54,19 @@ class NowPlayingViewModel(
                 _leveling.value = LevelingUi.Idle
             }
         }
+        viewModelScope.launch {
+            playerController.state.map { it.currentSong?.id }.distinctUntilChanged().collect { protection.select(it) }
+        }
+    }
+
+    fun protectPeaks() {
+        val song = playerController.state.value.currentSong ?: return
+        protection.protect(song.id) { analyzePeaks(song.uri) }
+    }
+
+    fun unprotectPeaks() {
+        val id = playerController.state.value.currentSong?.id ?: return
+        protection.unprotect(id)
     }
 
     fun setSongGain(db: Float) {
@@ -141,6 +158,8 @@ class NowPlayingViewModel(
                     app.container.statsRepository,
                     app.container.lyricsRepository,
                     app.container.songGains,
+                    SongPeakProtection(app.container.peakStore, app.container.appScope),
+                    com.sebas.musicplayer.playback.gain.LoudnessAnalyzer(app)::peaks,
                 )
             }
         }
