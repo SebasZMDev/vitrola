@@ -10,6 +10,7 @@ class PeakCurveStore(private val dir: File) {
 
     private val cache = HashMap<Long, FloatArray>()
     private val reductions = HashMap<Long, Reduction>()
+    private val missing = HashSet<Long>()
 
     private fun file(songId: Long) = File(dir, "$songId.peaks")
 
@@ -28,13 +29,18 @@ class PeakCurveStore(private val dir: File) {
         }
         cache[songId] = peaksDb.copyOf()
         reductions.remove(songId)
+        missing.remove(songId)
     }
 
     @Synchronized
     fun peaks(songId: Long): FloatArray? {
         cache[songId]?.let { return it }
+        if (songId in missing) return null
         val f = file(songId)
-        if (!f.isFile) return null
+        if (!f.isFile) {
+            missing.add(songId)
+            return null
+        }
         val read = runCatching {
             DataInputStream(f.inputStream().buffered()).use { input ->
                 val n = input.readInt()
@@ -54,6 +60,7 @@ class PeakCurveStore(private val dir: File) {
         file(songId).delete()
         cache.remove(songId)
         reductions.remove(songId)
+        missing.add(songId)
     }
 
     @Synchronized
