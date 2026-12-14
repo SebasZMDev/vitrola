@@ -182,6 +182,10 @@ private fun EditSongDialog(
     var artist by rememberSaveable { mutableStateOf(song.artist) }
     var album by rememberSaveable { mutableStateOf(song.album) }
     var genre by rememberSaveable { mutableStateOf(song.genre.orEmpty()) }
+    var confirmRestore by rememberSaveable { mutableStateOf(false) }
+    if (confirmRestore) {
+        com.sebas.musicplayer.ui.library.ConfirmRestoreDialog(1, onConfirm = { confirmRestore = false; onRestore() }, onDismiss = { confirmRestore = false })
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Editar canción") },
@@ -191,7 +195,7 @@ private fun EditSongDialog(
                 Field("Artista", artist) { artist = it }
                 Field("Álbum", album) { album = it }
                 Field("Género", genre) { genre = it }
-                TextButton(onClick = onRestore, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                TextButton(onClick = { confirmRestore = true }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                     Text("Restaurar originales")
                 }
             }

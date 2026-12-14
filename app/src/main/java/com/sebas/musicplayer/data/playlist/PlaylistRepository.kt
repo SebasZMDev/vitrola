@@ -37,6 +37,9 @@ interface PlaylistRepository {
     /** Agrega al final, en el orden dado. */
     suspend fun addSongs(playlistId: Long, songIds: List<Long>)
 
+    /** Mueve la canción de la posición [from] a [to] (índices de observeSongIds). */
+    suspend fun move(playlistId: Long, from: Int, to: Int)
+
     /** Quita la canción en [position] (índice en observeSongIds). */
     suspend fun removeAt(playlistId: Long, position: Int)
 }

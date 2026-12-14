@@ -9,3 +9,5 @@
 | 5 | 2026-11-28 | rams-davinci | Importante | Zonas táctiles bajo 48 dp: el corazón sigue en 32 de alto (era 36x28, ahora 48x32); anterior, siguiente y play ya miden 48 | res/layout/widget_player.xml | abierto |
 | 6 | 2026-11-28 | rams-davinci | Menor | Títulos largos se cortan en una línea aunque sobre alto | res/layout/widget_player.xml (widget_title) | abierto |
 | 7 | 2026-11-28 | rams-davinci | Menor | Mucho espacio vacío arriba y abajo en el tamaño alto del emulador | res/layout/widget_player.xml | abierto |
+| 8 | 2026-12-14 | tesla-performance | Menor | Al arrastrar en una playlist, cada cambio de lugar rehace la lista visible con `mapNotNull` (O(n)); con miles de canciones podría notarse (sin medir) | ui/playlists/PlaylistDetailRoute.kt (`shown`) | abierto |
+| 9 | 2026-12-14 | tesla-performance | Menor | Agrupar "Sin género/álbum/artista" normaliza y pasa a minúsculas varias veces por canción (3 grupos × n); unos ms con la biblioteca típica, ya corre en Dispatchers.Default (sin medir) | domain/library/LibraryGrouping.kt | abierto |

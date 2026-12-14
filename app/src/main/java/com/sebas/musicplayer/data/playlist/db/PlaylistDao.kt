@@ -77,6 +77,27 @@ abstract class PlaylistDao {
         insertSongs(songIds.mapIndexed { i, songId -> PlaylistSongEntity(playlistId = playlistId, songId = songId, position = start + i) })
     }
 
+    @Query("UPDATE playlist_songs SET position = -1 WHERE playlistId = :playlistId AND position = :position")
+    protected abstract suspend fun parkAt(playlistId: Long, position: Int)
+
+    @Query("UPDATE playlist_songs SET position = position - 1 WHERE playlistId = :playlistId AND position > :from AND position <= :to")
+    protected abstract suspend fun shiftRangeDown(playlistId: Long, from: Int, to: Int)
+
+    @Query("UPDATE playlist_songs SET position = position + 1 WHERE playlistId = :playlistId AND position >= :to AND position < :from")
+    protected abstract suspend fun shiftRangeUp(playlistId: Long, from: Int, to: Int)
+
+    @Query("UPDATE playlist_songs SET position = :position WHERE playlistId = :playlistId AND position = -1")
+    protected abstract suspend fun unparkAt(playlistId: Long, position: Int)
+
+    /** Mueve la canción de la posición [from] a [to]; las del medio se corren un lugar. */
+    @Transaction
+    open suspend fun move(playlistId: Long, from: Int, to: Int) {
+        if (from == to) return
+        parkAt(playlistId, from)
+        if (from < to) shiftRangeDown(playlistId, from, to) else shiftRangeUp(playlistId, from, to)
+        unparkAt(playlistId, to)
+    }
+
     @Transaction
     open suspend fun removeAt(playlistId: Long, position: Int) {
         deleteAt(playlistId, position)

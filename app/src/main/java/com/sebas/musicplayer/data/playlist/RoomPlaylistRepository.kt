@@ -61,6 +61,8 @@ class RoomPlaylistRepository(context: Context) : PlaylistRepository {
         if (songIds.isNotEmpty()) dao.addSongs(playlistId, songIds)
     }
 
+    override suspend fun move(playlistId: Long, from: Int, to: Int) = dao.move(playlistId, from, to)
+
     override suspend fun removeAt(playlistId: Long, position: Int) = dao.removeAt(playlistId, position)
 
     private fun PlaylistWithCount.toDomain() = Playlist(id, name, songCount, coverPath)

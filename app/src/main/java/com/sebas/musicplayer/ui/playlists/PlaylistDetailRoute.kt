@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.filled.DragHandle
+import com.sebas.musicplayer.ui.components.rememberDragReorderState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
@@ -126,6 +129,7 @@ fun PlaylistDetailRoute(playlistId: Long, onBack: () -> Unit) {
         onSongClick = { index -> viewModel.play(visible, index) },
         onRemove = viewModel::removeAt,
         onRemoveSelected = viewModel::removeAll,
+        onMove = viewModel::move,
     )
 
     val playlist = state.playlist
@@ -185,6 +189,7 @@ private fun PlaylistDetailContent(
     onSongClick: (Int) -> Unit,
     onRemove: (Int) -> Unit,
     onRemoveSelected: (List<Int>) -> Unit,
+    onMove: (from: Int, to: Int) -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -226,7 +231,15 @@ private fun PlaylistDetailContent(
         },
     ) { padding ->
         val isEmpty = state.entries.isEmpty()
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
+        val listState = rememberLazyListState()
+        val drag = rememberDragReorderState(listState) { from, to -> onMove(from.toInt(), to.toInt()) }
+        // Solo se puede arrastrar con el orden propio de la playlist: con otro orden no hay "lugar" que cambiar.
+        val canReorder = sort == ListDefaultSort && items.size > 1
+        val byKey = remember(items) { items.associateBy { it.key } }
+        val itemKeys = remember(items) { items.map { it.key } }
+        LaunchedEffect(items) { drag.resetWorking() }
+        val shown = drag.working?.mapNotNull { byKey[it] } ?: items
+        LazyColumn(Modifier.fillMaxSize().padding(padding), state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
             item(key = "header", contentType = "header") {
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 12.dp),
@@ -275,8 +288,17 @@ private fun PlaylistDetailContent(
                     )
                 }
             }
-            itemsIndexed(items, key = { _, item -> item.key }, contentType = { _, _ -> "song" }) { index, item ->
+            itemsIndexed(shown, key = { _, item -> item.key }, contentType = { _, _ -> "song" }) { index, item ->
                 SelectableSongRow(
+                    modifier = if (item.key == drag.draggingKey) drag.rowModifier(item.key) else Modifier.animateItem(),
+                    dragHandle = if (canReorder) ({
+                        Icon(
+                            Icons.Filled.DragHandle,
+                            contentDescription = "Arrastrar para reordenar",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = drag.handleModifier(item.key, itemKeys).padding(horizontal = 8.dp, vertical = 12.dp),
+                        )
+                    }) else null,
                     selection = selection,
                     item = item,
                     isCurrent = item.song.id == currentSongId,
@@ -314,7 +336,7 @@ private fun PlaylistDetailPreview() {
             sort = ListDefaultSort,
             onSortChange = {},
             onBack = {}, onRename = {}, onChangeCover = {}, onDelete = {}, onPlay = {}, onShuffle = {}, onSongClick = {}, onRemove = {},
-            onRemoveSelected = {},
+            onRemoveSelected = {}, onMove = { _, _ -> },
         )
     }
 }
@@ -331,7 +353,7 @@ private fun PlaylistDetailEmptyPreview() {
             sort = ListDefaultSort,
             onSortChange = {},
             onBack = {}, onRename = {}, onChangeCover = {}, onDelete = {}, onPlay = {}, onShuffle = {}, onSongClick = {}, onRemove = {},
-            onRemoveSelected = {},
+            onRemoveSelected = {}, onMove = { _, _ -> },
         )
     }
 }

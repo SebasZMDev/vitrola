@@ -26,6 +26,19 @@ data class Artist(
 )
 
 const val VARIOUS_ARTISTS = "Varios artistas"
+const val NO_GENRE = "Sin género"
+const val NO_ALBUM = "Sin álbum"
+const val NO_ARTIST = "Sin artista"
+
+/** Nombres que MediaStore pone cuando no hay dato, más el vacío. */
+private val placeholders = setOf("", "<unknown>", "álbum desconocido", "artista desconocido")
+private fun String?.missing() = this == null || this.trim().lowercase() in placeholders
+
+private fun albumName(song: Song) = if (song.album.missing()) NO_ALBUM else song.album.trim()
+private fun artistName(song: Song) = if (song.artist.missing()) NO_ARTIST else song.artist.trim()
+
+/** Pone primero el grupo "Sin ..." (si existe) y deja el resto en su orden. */
+private fun <T> List<T>.pinFirst(isPinned: (T) -> Boolean): List<T> = sortedBy { if (isPinned(it)) 0 else 1 }
 
 /** Clave de agrupación: sin espacios sobrantes ni mayúsculas ("Fallout " y "fallout" son el mismo). */
 private fun groupKey(name: String) = name.trim().lowercase()
@@ -39,40 +52,42 @@ private fun stableId(key: String): Long = key.hashCode().toLong() and 0x7fffffff
  * así que con el id cada canción quedaba como un álbum de una sola canción.
  */
 fun groupAlbums(songs: List<Song>): List<Album> =
-    songs.groupBy { groupKey(it.album) }
+    songs.groupBy { groupKey(albumName(it)) }
         .map { (key, albumSongs) ->
-            val artists = albumSongs.map { it.artist }.distinct()
+            val artists = albumSongs.map { artistName(it) }.distinct()
             Album(
                 id = stableId(key),
-                title = albumSongs.first().album.trim(),
+                title = albumName(albumSongs.first()),
                 artist = artists.singleOrNull() ?: VARIOUS_ARTISTS,
                 artworkUri = albumSongs.firstNotNullOfOrNull { it.artworkUri },
                 songs = albumSongs,
             )
         }
         .sortedBy { it.title.lowercase() }
+        .pinFirst { it.title == NO_ALBUM }
 
-/** Géneros (solo canciones con género puesto), del más grande al más chico. Se muestran como un [Album]. */
+/** Géneros del más grande al más chico, con "Sin género" primero si hay canciones sin él. Se muestran como un [Album]. */
 fun groupGenres(songs: List<Song>): List<Album> =
-    songs.filter { !it.genre.isNullOrBlank() }
-        .groupBy { groupKey(it.genre!!) }
+    songs.groupBy { if (it.genre.missing()) NO_GENRE.lowercase() else groupKey(it.genre!!) }
         .map { (key, genreSongs) ->
-            val artists = genreSongs.map { it.artist }.distinct()
+            val artists = genreSongs.map { artistName(it) }.distinct()
             Album(
                 id = -(stableId(key) + 1),
-                title = genreSongs.first().genre!!.trim(),
+                title = if (key == NO_GENRE.lowercase()) NO_GENRE else genreSongs.first().genre!!.trim(),
                 artist = artists.singleOrNull() ?: "${artists.size} artistas",
                 artworkUri = genreSongs.firstNotNullOfOrNull { it.artworkUri },
                 songs = genreSongs,
             )
         }
         .sortedByDescending { it.songs.size }
+        .pinFirst { it.title == NO_GENRE }
 
 /** Artistas ordenados por nombre, con sus canciones y los álbumes donde aparecen. */
 fun groupArtists(songs: List<Song>): List<Artist> =
-    songs.groupBy { it.artist }
+    songs.groupBy { artistName(it) }
         .map { (name, artistSongs) -> Artist(name = name, songs = artistSongs, albums = groupAlbums(artistSongs)) }
         .sortedBy { it.name.lowercase() }
+        .pinFirst { it.name == NO_ARTIST }
 
 /** Para búsquedas: minúsculas y sin tildes ("Canción" -> "cancion"). */
 fun String.normalizedForSearch(): String =
