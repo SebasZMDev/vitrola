@@ -1,6 +1,8 @@
 package com.sebas.musicplayer.ui.library
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -35,12 +37,16 @@ fun EditMetadataDialog(
     var artist by remember { mutableStateOf(initialArtist) }
     var album by remember { mutableStateOf(initialAlbum) }
     var genre by remember { mutableStateOf(initialGenre) }
+    var confirmRestore by remember { mutableStateOf(false) }
+    if (confirmRestore) {
+        ConfirmRestoreDialog(count, onConfirm = { confirmRestore = false; onRestore() }, onDismiss = { confirmRestore = false })
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (count == 1) "Editar canción" else "Editar $count canciones") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
                     "Deja un campo en blanco para no cambiarlo. No se modifica el archivo de audio.",
                     style = MaterialTheme.typography.bodySmall,
@@ -70,7 +76,7 @@ fun EditMetadataDialog(
                 OutlinedButton(onClick = onSplitFromTitle, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
                     Text("Usar «Artista - Título» del nombre")
                 }
-                TextButton(onClick = onRestore, modifier = Modifier.fillMaxWidth()) {
+                TextButton(onClick = { confirmRestore = true }, modifier = Modifier.fillMaxWidth()) {
                     Text("Restaurar originales")
                 }
             }
@@ -78,6 +84,23 @@ fun EditMetadataDialog(
         confirmButton = {
             TextButton(onClick = { onApply(artist, album, genre) }) { Text("Aplicar") }
         },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+    )
+}
+
+/** Pide confirmar antes de perder las correcciones guardadas. */
+@Composable
+fun ConfirmRestoreDialog(count: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("¿Restaurar originales?") },
+        text = {
+            Text(
+                if (count == 1) "Se pierden tus cambios de título, artista, álbum y género de esta canción."
+                else "Se pierden tus cambios de título, artista, álbum y género de $count canciones.",
+            )
+        },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("Restaurar") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }

@@ -29,6 +29,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PlayCircleOutline
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -141,6 +154,7 @@ internal fun SettingsScreen(
     onCancelLeveling: () -> Unit = {},
     onRemoveLeveling: () -> Unit = {},
 ) {
+    var foldersOpen by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -157,7 +171,7 @@ internal fun SettingsScreen(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(bottom = 32.dp),
         ) {
-            item { SectionTitle("Apariencia") }
+            item { SectionTitle("Apariencia", Icons.Filled.Palette, first = true) }
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     Text("Tema", style = MaterialTheme.typography.bodyLarge)
@@ -181,7 +195,6 @@ internal fun SettingsScreen(
                 }
             }
 
-            item { SectionTitle("Reproducción") }
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     Text("Estilo del reproductor", style = MaterialTheme.typography.bodyLarge)
@@ -230,6 +243,7 @@ internal fun SettingsScreen(
                     }
                 }
             }
+            item { SectionTitle("Reproducción", Icons.Filled.PlayCircleOutline) }
             item {
                 SwitchRow(
                     title = "Abrir el reproductor al tocar una canción",
@@ -239,7 +253,7 @@ internal fun SettingsScreen(
                 )
             }
 
-            item { SectionTitle("Volumen") }
+            item { SectionTitle("Volumen", Icons.AutoMirrored.Filled.VolumeUp) }
             item {
                 LevelingBlock(
                     leveling = leveling,
@@ -250,7 +264,7 @@ internal fun SettingsScreen(
                 )
             }
 
-            item { SectionTitle("Biblioteca") }
+            item { SectionTitle("Biblioteca", Icons.Filled.LibraryMusic) }
             item {
                 SwitchRow(
                     title = "Excluir audios de WhatsApp",
@@ -279,16 +293,10 @@ internal fun SettingsScreen(
                 }
             }
 
-            item { SectionTitle("Carpetas") }
             item {
-                Text(
-                    "Apaga una carpeta para ocultar su música. También se ocultan sus subcarpetas.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
+                FoldersHeader(count = folders?.size, expanded = foldersOpen, onToggle = { foldersOpen = !foldersOpen })
             }
-            when {
+            if (foldersOpen) when {
                 folders == null -> item {
                     Row(Modifier.fillMaxWidth().padding(24.dp), horizontalArrangement = Arrangement.Center) {
                         CircularProgressIndicator()
@@ -307,7 +315,7 @@ internal fun SettingsScreen(
                 }
             }
 
-            item { SectionTitle("Letras") }
+            item { SubTitle("Letras") }
             item {
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -331,7 +339,7 @@ internal fun SettingsScreen(
                 }
             }
 
-            item { SectionTitle("Limpieza") }
+            item { SubTitle("Limpieza") }
             item {
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -343,7 +351,7 @@ internal fun SettingsScreen(
                 }
             }
 
-            item { SectionTitle("Respaldo") }
+            item { SectionTitle("Respaldo", Icons.Filled.CloudUpload) }
             item {
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -361,7 +369,7 @@ internal fun SettingsScreen(
 
             item { CloudBackupSection() }
 
-            item { SectionTitle("Acerca de") }
+            item { SectionTitle("Acerca de", Icons.Filled.Info) }
             item {
                 Text(
                     "Versión $versionName",
@@ -481,14 +489,53 @@ private fun VinylOptions(style: PlayerStyle, look: PlayerLook, onLook: ((PlayerL
     }
 }
 
+/** Título de un bloque: separador arriba (menos el primero), ícono y nombre en el color de acento. */
 @Composable
-internal fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String, icon: ImageVector? = null, first: Boolean = false) {
+    Column {
+        if (!first) HorizontalDivider(Modifier.padding(top = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        Row(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+/** Subtítulo dentro de un bloque (por ejemplo "Letras" dentro de Biblioteca). */
+@Composable
+private fun SubTitle(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 6.dp),
     )
+}
+
+/** Cabecera plegable de las carpetas: la lista larga solo se ve si se abre. */
+@Composable
+private fun FoldersHeader(count: Int?, expanded: Boolean, onToggle: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (count == null) "Carpetas" else "Carpetas ($count)",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                contentDescription = if (expanded) "Cerrar carpetas" else "Abrir carpetas",
+            )
+        }
+        Text(
+            "Apaga una carpeta para ocultar su música. También se ocultan sus subcarpetas.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable

@@ -173,7 +173,7 @@ fun SelectionBar(
                         onClick = { menu = false; addingToPlaylist = true },
                     )
                     DropdownMenuItem(
-                        text = { Text("Editar artista / álbum") },
+                        text = { Text("Editar artista / álbum / género") },
                         leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
                         onClick = { menu = false; editingMetadata = true },
                     )
@@ -215,6 +215,9 @@ fun SelectableSongRow(
     showArtwork: Boolean = true,
     trackNumber: Int? = null,
     menuExtra: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    /** Asa para arrastrar (solo se muestra sin selección activa). */
+    dragHandle: (@Composable () -> Unit)? = null,
 ) {
     val selecting = selection.active
     SongRow(
@@ -223,7 +226,13 @@ fun SelectableSongRow(
         onClick = { if (selection.active) selection.toggle(item.key) else onPlay() },
         showArtwork = showArtwork,
         trackNumber = trackNumber,
-        trailing = if (selecting) null else ({ SongMenuButton(item.song, menuExtra) }),
+        modifier = modifier,
+        trailing = if (selecting) null else ({
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                dragHandle?.invoke()
+                SongMenuButton(item.song, menuExtra)
+            }
+        }),
         onLongClick = { selection.toggle(item.key) },
         selected = item.key in selection.keys,
         selectionMode = selecting,

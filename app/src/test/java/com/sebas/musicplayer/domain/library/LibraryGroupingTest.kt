@@ -21,11 +21,21 @@ class LibraryGroupingTest {
     }
 
     @Test
-    fun `groupGenres ignora canciones sin genero y ordena por tamano con ids negativos`() {
+    fun `groupGenres pone Sin genero primero y ordena el resto por tamano con ids negativos`() {
         val genres = groupGenres(listOf(song(1, genre = "Jazz"), song(2, genre = "jazz "), song(3, genre = "Rock"), song(4)))
-        assertEquals(listOf("Jazz", "Rock"), genres.map { it.title })
-        assertEquals(2, genres.first().songs.size)
+        assertEquals(listOf(NO_GENRE, "Jazz", "Rock"), genres.map { it.title })
+        assertEquals(2, genres[1].songs.size)
         assertTrue(genres.all { it.id < 0 })
+    }
+
+    @Test
+    fun `sin genero ni album ni artista se agrupan aparte y primero`() {
+        val songs = listOf(song(1, genre = "Jazz"), song(2, artist = "<unknown>", album = "Álbum desconocido"), song(3, artist = " ", album = ""))
+        assertEquals(NO_ALBUM, groupAlbums(songs).first().title)
+        assertEquals(2, groupAlbums(songs).first().songs.size)
+        assertEquals(NO_ARTIST, groupArtists(songs).first().name)
+        assertEquals(2, groupArtists(songs).first().songs.size)
+        assertEquals(NO_GENRE, groupGenres(songs).first().title)
     }
 
     @Test

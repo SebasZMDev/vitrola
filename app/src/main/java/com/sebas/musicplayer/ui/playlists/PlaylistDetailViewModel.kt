@@ -81,6 +81,10 @@ class PlaylistDetailViewModel(
         viewModelScope.launch { repository.setCover(playlistId, null) }
     }
 
+    fun move(from: Int, to: Int) {
+        viewModelScope.launch { repository.move(playlistId, from, to) }
+    }
+
     fun removeAt(position: Int) {
         viewModelScope.launch { repository.removeAt(playlistId, position) }
     }

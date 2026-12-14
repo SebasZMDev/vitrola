@@ -45,7 +45,7 @@ fun ExploreTab(onAlbumClick: (Long) -> Unit, onArtistClick: (String) -> Unit, mo
         when (section) {
             "Géneros" -> AlbumGrid(
                 state, loaded?.genres.orEmpty(),
-                "Aún no hay géneros. Ponlos al editar una canción o importando un JSON.",
+                "Aún no hay canciones. Ponles género al editarlas o importando un JSON.",
                 onAlbumClick, viewModel::load, showCount = true,
             )
             "Álbumes" -> AlbumsContent(state, onAlbumClick, viewModel::load)
