@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sebas.musicplayer.data.settings.SongSort
+import androidx.compose.foundation.clickable
 import com.sebas.musicplayer.domain.library.ListDefaultSort
 import com.sebas.musicplayer.domain.library.sortSongs
 import com.sebas.musicplayer.domain.model.Playlist
@@ -291,12 +292,16 @@ private fun PlaylistDetailContent(
             itemsIndexed(shown, key = { _, item -> item.key }, contentType = { _, _ -> "song" }) { index, item ->
                 SelectableSongRow(
                     modifier = if (item.key == drag.draggingKey) drag.rowModifier(item.key) else Modifier.animateItem(),
-                    dragHandle = if (canReorder) ({
+                    // Siempre visible; con otro orden, tocarla vuelve al orden propio para poder arrastrar.
+                    dragHandle = if (items.size > 1) ({
                         Icon(
                             Icons.Filled.DragHandle,
                             contentDescription = "Arrastrar para reordenar",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = drag.handleModifier(item.key, itemKeys).padding(horizontal = 8.dp, vertical = 12.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (canReorder) 1f else 0.5f),
+                            modifier = (
+                                if (canReorder) drag.handleModifier(item.key, itemKeys)
+                                else Modifier.clickable { onSortChange(ListDefaultSort) }
+                                ).padding(horizontal = 8.dp, vertical = 12.dp),
                         )
                     }) else null,
                     selection = selection,
